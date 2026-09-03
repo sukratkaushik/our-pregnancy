@@ -91,6 +91,7 @@ const AppContent: React.FC = () => {
     user && (
       user.emailVerified ||
       user.email === 'admin@example.com' ||
+      user.email === 'admin@ourpregnancy.in' ||
       user.providerData.some((p) => p.providerId === 'google.com')
     )
   );

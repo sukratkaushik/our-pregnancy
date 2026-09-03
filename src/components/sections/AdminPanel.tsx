@@ -56,7 +56,7 @@ export const AdminPanel: React.FC = () => {
   const [durationMonths, setDurationMonths] = useState<number | null>(null); // null = lifetime
   const [sendEmailNotification, setSendEmailNotification] = useState<boolean>(true);
 
-  const isAdmin = state.isAdmin || auth.currentUser?.email === 'admin@example.com';
+  const isAdmin = state.isAdmin || auth.currentUser?.email === 'admin@example.com' || auth.currentUser?.email === 'admin@ourpregnancy.in';
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -163,7 +163,7 @@ export const AdminPanel: React.FC = () => {
   };
 
   const handleToggleAdminRole = async (targetUser: UserProfile) => {
-    const isOwner = targetUser.email === 'admin@example.com';
+    const isOwner = targetUser.email === 'admin@example.com' || targetUser.email === 'admin@ourpregnancy.in';
     if (isOwner) return;
 
     const newRole = targetUser.role === 'admin' ? 'user' : 'admin';
@@ -182,6 +182,8 @@ export const AdminPanel: React.FC = () => {
       setUpdatingUid(null);
     }
   };
+
+  const isSelectedUserOwner = selectedUser?.email === 'admin@example.com' || selectedUser?.email === 'admin@ourpregnancy.in';
 
   const getInitials = (name?: string | null, email?: string | null) => {
     if (name && name.trim()) {
@@ -218,13 +220,13 @@ export const AdminPanel: React.FC = () => {
   }
 
   // Metric counts
-  const premiumCount = users.filter(u => u.planTier === 'premium' || u.role === 'admin' || u.email === 'admin@example.com').length;
-  const standardCount = users.filter(u => u.planTier === 'standard' && u.email !== 'admin@example.com' && u.role !== 'admin').length;
+  const premiumCount = users.filter(u => u.planTier === 'premium' || u.role === 'admin' || u.email === 'admin@example.com' || u.email === 'admin@ourpregnancy.in').length;
+  const standardCount = users.filter(u => u.planTier === 'standard' && u.email !== 'admin@example.com' && u.email !== 'admin@ourpregnancy.in' && u.role !== 'admin').length;
   const freeCount = users.length - premiumCount - standardCount;
-  const adminCount = users.filter(u => u.role === 'admin' || u.email === 'admin@example.com').length;
+  const adminCount = users.filter(u => u.role === 'admin' || u.email === 'admin@example.com' || u.email === 'admin@ourpregnancy.in').length;
 
   const filteredUsers = users.filter(u => {
-    const isOwner = u.email === 'admin@example.com';
+    const isOwner = u.email === 'admin@example.com' || u.email === 'admin@ourpregnancy.in';
     const effectivePlan = isOwner ? 'premium' : (u.planTier || 'free');
 
     // Filter by tier chips

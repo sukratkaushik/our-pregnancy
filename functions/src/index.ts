@@ -587,7 +587,7 @@ export const sendPlanChangeNotificationEmail = onCall(
     const callerEmail = request.auth.token.email;
     const db = admin.firestore();
     const callerDoc = await db.collection("users").doc(request.auth.uid).get();
-    const isCallerAdmin = callerEmail === "admin@example.com" || callerDoc.data()?.role === "admin";
+    const isCallerAdmin = callerEmail === "admin@example.com" || callerEmail === "admin@ourpregnancy.in" || callerDoc.data()?.role === "admin";
 
     if (!isCallerAdmin) {
       throw new HttpsError("permission-denied", "Only administrators can send plan notifications.");
@@ -598,12 +598,12 @@ export const sendPlanChangeNotificationEmail = onCall(
       throw new HttpsError("invalid-argument", "Target email and plan tier are required.");
     }
 
-    let userVal = "admin@example.com";
+    let userVal = "admin@ourpregnancy.in";
     let passVal = "";
     try {
-      userVal = smtpUserSecret.value() || process.env.SMTP_USER || "admin@example.com";
+      userVal = smtpUserSecret.value() || process.env.SMTP_USER || "admin@ourpregnancy.in";
     } catch {
-      userVal = process.env.SMTP_USER || "admin@example.com";
+      userVal = process.env.SMTP_USER || "admin@ourpregnancy.in";
     }
     try {
       passVal = smtpPassSecret.value() || process.env.SMTP_PASS || "";
@@ -788,12 +788,12 @@ export const sendPromoActivationEmail = onCall(
     const months = Number(durationMonths) || 1;
     const durationText = `${months * 30} days`;
 
-    let userVal = "admin@example.com";
+    let userVal = "admin@ourpregnancy.in";
     let passVal = "";
     try {
-      userVal = smtpUserSecret.value() || process.env.SMTP_USER || "admin@example.com";
+      userVal = smtpUserSecret.value() || process.env.SMTP_USER || "admin@ourpregnancy.in";
     } catch {
-      userVal = process.env.SMTP_USER || "admin@example.com";
+      userVal = process.env.SMTP_USER || "admin@ourpregnancy.in";
     }
     try {
       passVal = smtpPassSecret.value() || process.env.SMTP_PASS || "";
@@ -955,7 +955,7 @@ export const getAdminUsersList = onCall(
     const callerEmail = request.auth.token.email;
     const db = admin.firestore();
     const callerDoc = await db.collection("users").doc(request.auth.uid).get();
-    const isCallerAdmin = callerEmail === "admin@example.com" || callerDoc.data()?.role === "admin";
+    const isCallerAdmin = callerEmail === "admin@example.com" || callerEmail === "admin@ourpregnancy.in" || callerDoc.data()?.role === "admin";
 
     if (!isCallerAdmin) {
       throw new HttpsError("permission-denied", "Only administrators can view the user directory.");
@@ -984,7 +984,7 @@ export const getAdminUsersList = onCall(
             uid: authUser.uid,
             email: authUser.email || null,
             displayName: authUser.displayName || null,
-            role: authUser.email === "admin@example.com" ? "admin" : "user",
+            role: (authUser.email === "admin@example.com" || authUser.email === "admin@ourpregnancy.in") ? "admin" : "user",
             planTier: "free",
             planExpiry: null,
             isSetup: false,
@@ -1000,7 +1000,7 @@ export const getAdminUsersList = onCall(
           uid: authUser.uid,
           email: authUser.email || existingDoc.email || null,
           displayName: authUser.displayName || existingDoc.displayName || null,
-          role: existingDoc.role || (authUser.email === "admin@example.com" ? "admin" : "user"),
+          role: existingDoc.role || ((authUser.email === "admin@example.com" || authUser.email === "admin@ourpregnancy.in") ? "admin" : "user"),
           planTier: existingDoc.planTier || "free",
           planExpiry: existingDoc.planExpiry || null,
           isSetup: existingDoc.isSetup ?? false,
@@ -1047,7 +1047,7 @@ export const deleteUserByAdmin = onCall(
     const callerEmail = request.auth.token.email;
     const db = admin.firestore();
     const callerDoc = await db.collection("users").doc(request.auth.uid).get();
-    const isCallerAdmin = callerEmail === "admin@example.com" || callerDoc.data()?.role === "admin";
+    const isCallerAdmin = callerEmail === "admin@example.com" || callerEmail === "admin@ourpregnancy.in" || callerDoc.data()?.role === "admin";
 
     if (!isCallerAdmin) {
       throw new HttpsError("permission-denied", "Only administrators can delete users.");
@@ -1059,7 +1059,7 @@ export const deleteUserByAdmin = onCall(
     }
 
     // Safety: Protect the primary owner account from deletion
-    if (targetUid === request.auth.uid || targetUid === "admin@example.com") {
+    if (targetUid === request.auth.uid || targetUid === "admin@example.com" || targetUid === "admin@ourpregnancy.in") {
       throw new HttpsError("failed-precondition", "Primary administrator account cannot be deleted.");
     }
 
@@ -1140,12 +1140,12 @@ export const sendVerificationOtp = onCall(
       expiresAt: Date.now() + 10 * 60 * 1000, // 10 minutes expiry
     });
 
-    let userVal = "admin@example.com";
+    let userVal = "admin@ourpregnancy.in";
     let passVal = "";
     try {
-      userVal = smtpUserSecret.value() || process.env.SMTP_USER || "admin@example.com";
+      userVal = smtpUserSecret.value() || process.env.SMTP_USER || "admin@ourpregnancy.in";
     } catch {
-      userVal = process.env.SMTP_USER || "admin@example.com";
+      userVal = process.env.SMTP_USER || "admin@ourpregnancy.in";
     }
     try {
       passVal = smtpPassSecret.value() || process.env.SMTP_PASS || "";
@@ -1355,12 +1355,12 @@ export const verifyOtp = onCall(
  * Dispatches the Concept 3 Founder Welcome Email to a newly verified expectant mother.
  */
 async function sendWelcomeFounderEmail(targetEmail: string, targetName: string) {
-  let userVal = "admin@example.com";
+  let userVal = "admin@ourpregnancy.in";
   let passVal = "";
   try {
-    userVal = smtpUserSecret.value() || process.env.SMTP_USER || "admin@example.com";
+    userVal = smtpUserSecret.value() || process.env.SMTP_USER || "admin@ourpregnancy.in";
   } catch {
-    userVal = process.env.SMTP_USER || "admin@example.com";
+    userVal = process.env.SMTP_USER || "admin@ourpregnancy.in";
   }
   try {
     passVal = smtpPassSecret.value() || process.env.SMTP_PASS || "";
