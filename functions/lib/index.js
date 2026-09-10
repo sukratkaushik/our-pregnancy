@@ -36,7 +36,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.triggerWelcomeEmailIfNew = exports.verifyOtp = exports.sendVerificationOtp = exports.deleteUserByAdmin = exports.getAdminUsersList = exports.sendPromoActivationEmail = exports.sendPlanChangeNotificationEmail = exports.verifyPaymentSignature = exports.createPaymentOrder = exports.analyzeMedicalReport = exports.analyzeFood = exports.parseDocument = exports.chatWithAI = void 0;
+exports.triggerWelcomeEmailIfNew = exports.verifyOtp = exports.sendVerificationOtp = exports.deleteMyOwnAccount = exports.deleteUserByAdmin = exports.getAdminUsersList = exports.sendPromoActivationEmail = exports.sendPlanChangeNotificationEmail = exports.verifyPaymentSignature = exports.createPaymentOrder = exports.analyzeMedicalReport = exports.analyzeFood = exports.parseDocument = exports.chatWithAI = void 0;
 const https_1 = require("firebase-functions/v2/https");
 const params_1 = require("firebase-functions/params");
 const admin = __importStar(require("firebase-admin"));
@@ -1058,6 +1058,60 @@ exports.deleteUserByAdmin = (0, https_1.onCall)({ region: "asia-south1" }, async
     catch (err) {
         console.error(`Failed to delete user ${targetUid}:`, err);
         throw new https_1.HttpsError("internal", err.message || "Failed to delete user.");
+    }
+});
+/**
+ * Self-service permanent account deletion.
+ * Callable ONLY by an authenticated user deleting their own data.
+ * Derives target UID strictly from request.auth.uid (never client parameters).
+ */
+exports.deleteMyOwnAccount = (0, https_1.onCall)({ region: "asia-south1" }, async (request) => {
+    if (!request.auth) {
+        throw new https_1.HttpsError("unauthenticated", "Authentication is required.");
+    }
+    const uid = request.auth.uid;
+    const email = request.auth.token.email;
+    // Safety: Protect the primary owner account from accidental deletion
+    if (email === "admin@example.com" ||
+        email === "admin@ourpregnancy.in" ||
+        uid === "admin@example.com" ||
+        uid === "admin@ourpregnancy.in") {
+        throw new https_1.HttpsError("failed-precondition", "Primary administrator account cannot be deleted through self-service.");
+    }
+    const db = admin.firestore();
+    try {
+        // 1. Delete all journeys and nested tracking data for this user
+        const journeysSnap = await db.collection("journeys").where("uid", "==", uid).get();
+        for (const jDoc of journeysSnap.docs) {
+            const trackingSnap = await jDoc.ref.collection("trackingData").get();
+            if (!trackingSnap.empty) {
+                const batch = db.batch();
+                trackingSnap.docs.forEach((doc) => batch.delete(doc.ref));
+                await batch.commit();
+            }
+            await jDoc.ref.delete();
+        }
+        // 2. Delete any feedbacks submitted by user
+        const feedbackSnap = await db.collection("feedbacks").where("uid", "==", uid).get();
+        if (!feedbackSnap.empty) {
+            const fBatch = db.batch();
+            feedbackSnap.docs.forEach((doc) => fBatch.delete(doc.ref));
+            await fBatch.commit();
+        }
+        // 3. Delete user document in Firestore
+        await db.collection("users").doc(uid).delete();
+        // 4. Delete user account in Firebase Authentication
+        try {
+            await admin.auth().deleteUser(uid);
+        }
+        catch (authErr) {
+            console.warn(`Auth delete warning for ${uid}:`, authErr.message);
+        }
+        return { success: true, message: "Your account and all associated data have been permanently deleted." };
+    }
+    catch (err) {
+        console.error(`Failed to delete account for user ${uid}:`, err);
+        throw new https_1.HttpsError("internal", err.message || "Failed to delete account.");
     }
 });
 /**
