@@ -3,8 +3,13 @@ import { usePlanner } from '../../store';
 import { auth, db, doc, setDoc, serverTimestamp, deleteMyOwnAccountCallable } from '../../firebase';
 import { signOut } from 'firebase/auth';
 import { db as dexieDb } from '../../db';
-import { User, Settings, FileText, Weight, Calendar, Cloud, ShieldCheck, Trash2, AlertTriangle, Loader2, Sparkles, Fingerprint } from 'lucide-react';
+import { 
+  User, Settings, FileText, Weight, Calendar, Cloud, ShieldCheck, 
+  Trash2, AlertTriangle, Loader2, Sparkles, Fingerprint, 
+  ChevronRight, Check, Lock, Stethoscope, BookOpen, Briefcase, HelpCircle 
+} from 'lucide-react';
 import { navigate } from '../../utils/navigation';
+import { triggerHaptic } from '../../utils/nativeBridge';
 import { ComplianceConsentModal } from '../ComplianceConsentModal';
 import { 
   isBiometricLockEnabled, 
@@ -14,10 +19,15 @@ import {
   BiometricStatus 
 } from '../../utils/biometricService';
 
-export const Profile: React.FC = () => {
+interface ProfileProps {
+  isMobileModal?: boolean;
+}
+
+export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false }) => {
   const { state, updateState } = usePlanner();
   
   const [userName, setUserName] = useState(state.userName || '');
+  const [isNameSaved, setIsNameSaved] = useState(false);
   const [showDisclaimer, setShowDisclaimer] = useState(false);
   const [showComplianceModal, setShowComplianceModal] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -99,7 +109,15 @@ export const Profile: React.FC = () => {
   };
   
   const handleNameSave = () => {
-    updateState({ userName });
+    if (!userName.trim()) return;
+    updateState({ userName: userName.trim() });
+    triggerHaptic('success');
+    setIsNameSaved(true);
+    setToastMessage('Name updated successfully');
+    setTimeout(() => {
+      setIsNameSaved(false);
+      setToastMessage(null);
+    }, 2500);
   };
 
   const isAiEnabled = state.aiProcessingConsent !== false;
@@ -158,71 +176,91 @@ export const Profile: React.FC = () => {
 
   return (
     <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="mb-8">
-        <h2 className="font-serif text-3xl text-charcoal mb-2">Settings & Profile</h2>
-        <p className="text-medium w-full max-w-2xl leading-relaxed">
-          Manage your account information and app preferences. These settings are synced across your devices.
-        </p>
-      </div>
+      {!isMobileModal && (
+        <div className="mb-6 sm:mb-8">
+          <h2 className="font-serif text-2xl sm:text-3xl text-charcoal mb-2">Settings & Profile</h2>
+          <p className="text-medium text-sm sm:text-base w-full max-w-2xl leading-relaxed">
+            Manage your account information and app preferences. These settings are synced across your devices.
+          </p>
+        </div>
+      )}
 
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         {/* Profile Info */}
-        <section className="bg-white rounded-[24px] p-6 shadow-sm border border-border">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-full bg-sage-pale flex items-center justify-center text-sage">
+        <section className="bg-white rounded-2xl sm:rounded-[24px] p-4 sm:p-6 shadow-2xs border border-border/80">
+          <div className="flex items-center gap-2.5 sm:gap-3 mb-4 sm:mb-5">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-sage-pale flex items-center justify-center text-sage shrink-0">
               <User className="w-5 h-5" />
             </div>
-            <h3 className="font-serif text-2xl text-charcoal">Your Profile</h3>
+            <div>
+              <h3 className="font-serif text-xl sm:text-2xl text-charcoal leading-tight">Your Profile</h3>
+              <p className="text-medium text-xs sm:text-sm mt-0.5">Manage identity and maternal membership</p>
+            </div>
           </div>
           
-          <div className="space-y-4 max-w-md">
+          <div className="space-y-4">
             <div>
-              <label className="block text-[12px] font-semibold tracking-wide uppercase text-light mb-1.5">Email Address</label>
-              <div className="p-3 bg-gray-50 border border-border rounded-[10px] text-charcoal opacity-70">
+              <label className="block text-[11px] sm:text-[12px] font-bold tracking-wider uppercase text-charcoal/70 mb-1.5">
+                Email Address
+              </label>
+              <div className="p-3 bg-cream/40 border border-border/80 rounded-xl text-[13px] text-charcoal/80 font-medium truncate">
                 {auth.currentUser?.email || 'Not signed in'}
               </div>
               <p className="text-[11px] text-medium mt-1">Your email is managed securely via Google Sign-In.</p>
             </div>
 
             <div>
-              <label className="block text-[12px] font-semibold tracking-wide uppercase text-light mb-1.5">Your Name (Optional)</label>
-              <div className="flex gap-2">
+              <label className="block text-[11px] sm:text-[12px] font-bold tracking-wider uppercase text-charcoal/70 mb-1.5">
+                Your Name (Optional)
+              </label>
+              <div className="flex items-center gap-2">
                 <input
                   type="text"
                   value={userName}
-                  onChange={(e) => setUserName(e.target.value)}
+                  onChange={(e) => {
+                    setUserName(e.target.value);
+                    if (isNameSaved) setIsNameSaved(false);
+                  }}
                   placeholder="How should we call you?"
-                  className="flex-1 p-3 border border-border rounded-[10px] focus:outline-none focus:border-sage bg-transparent"
+                  className="min-w-0 flex-1 p-3 bg-cream/30 border border-border/80 rounded-xl text-[13.5px] font-medium text-charcoal focus:outline-none focus:border-sage focus:ring-2 focus:ring-sage/20 transition-all placeholder:text-light"
                 />
                 <button 
+                  type="button"
                   onClick={handleNameSave}
-                  className="px-4 py-3 bg-sage text-white font-medium rounded-[10px] hover:bg-sage-dark transition-colors"
+                  className={`shrink-0 px-4 py-3 text-white font-bold text-[13px] rounded-xl transition-all shadow-2xs cursor-pointer flex items-center gap-1.5 active:scale-95 ${
+                    isNameSaved
+                      ? 'bg-emerald-600 hover:bg-emerald-700'
+                      : 'bg-sage hover:bg-sage-dark'
+                  }`}
                 >
-                  Save
+                  <Check size={14} className="shrink-0" />
+                  <span>{isNameSaved ? 'Saved' : 'Save'}</span>
                 </button>
               </div>
             </div>
 
-            <div className="pt-3 border-t border-border space-y-2">
-              <label className="block text-[12px] font-semibold tracking-wide uppercase text-light">Membership Plan</label>
+            <div className="pt-3 border-t border-border/70 space-y-2">
+              <label className="block text-[11px] sm:text-[12px] font-bold tracking-wider uppercase text-charcoal/70">
+                Membership Plan
+              </label>
               
-              <div className="p-4 bg-gray-50 dark:bg-charcoal/20 border border-border rounded-2xl space-y-3">
+              <div className="p-3.5 sm:p-4 bg-cream/40 border border-border/80 rounded-2xl space-y-2.5">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div className="flex items-center gap-2">
                     {state.isAdmin || auth.currentUser?.email === 'admin@example.com' ? (
-                      <span className="px-3 py-1 bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 font-bold rounded-full text-[12px] uppercase tracking-wider border border-purple-300">
+                      <span className="px-3 py-1 bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 font-bold rounded-full text-[11px] sm:text-[12px] uppercase tracking-wider border border-purple-300">
                         👑 Admin / App Owner (Lifetime Access)
                       </span>
                     ) : state.planTier === 'premium' || state.isPremium ? (
-                      <span className="px-3 py-1 bg-gold-pale text-gold-dark font-bold rounded-full text-[12px] uppercase tracking-wider border border-gold/30">
+                      <span className="px-2.5 py-1 bg-gold-pale text-gold-dark font-bold rounded-full text-[11px] sm:text-[12px] uppercase tracking-wider border border-gold/30">
                         👑 AI Premium Active
                       </span>
                     ) : state.planTier === 'standard' ? (
-                      <span className="px-3 py-1 bg-sage-pale text-sage-dark font-bold rounded-full text-[12px] uppercase tracking-wider border border-sage/30">
+                      <span className="px-2.5 py-1 bg-sage-pale text-sage-dark font-bold rounded-full text-[11px] sm:text-[12px] uppercase tracking-wider border border-sage/30">
                         🩺 Standard Maternal Care Active
                       </span>
                     ) : (
-                      <span className="px-3 py-1 bg-gray-200 text-charcoal font-semibold rounded-full text-[12px]">
+                      <span className="px-2.5 py-1 bg-gray-200 text-charcoal font-semibold rounded-full text-[11px] sm:text-[12px]">
                         Free Starter Plan
                       </span>
                     )}
@@ -230,15 +268,16 @@ export const Profile: React.FC = () => {
 
                   {!(state.isAdmin || auth.currentUser?.email === 'admin@example.com') && (
                     <button
+                      type="button"
                       onClick={() => { navigate('/checkout?plan=premium'); }}
-                      className="text-[12.5px] font-bold text-sage hover:underline cursor-pointer"
+                      className="text-[12px] sm:text-[12.5px] font-bold text-sage-dark hover:underline cursor-pointer"
                     >
                       {state.planTier === 'premium' ? 'Manage Plan →' : 'Upgrade to Premium →'}
                     </button>
                   )}
                 </div>
 
-                <p className="text-[12.5px] text-medium leading-relaxed">
+                <p className="text-[11.5px] sm:text-[12.5px] text-medium leading-relaxed">
                   {state.isAdmin || auth.currentUser?.email === 'admin@example.com'
                     ? 'You have perpetual lifetime access to all 24/7 Bloom AI tools, clinical checklists, food safety scanner, and admin controls.'
                     : state.planTier === 'premium' || state.isPremium
@@ -249,7 +288,7 @@ export const Profile: React.FC = () => {
                 </p>
 
                 {state.planExpiry && !state.isAdmin && auth.currentUser?.email !== 'admin@example.com' && (
-                  <div className="text-[11.5px] text-light pt-1 border-t border-border/50">
+                  <div className="text-[11px] text-light pt-1 border-t border-border/50">
                     Expires on: <strong>{new Date(state.planExpiry).toLocaleDateString(undefined, { day: '2-digit', month: '2-digit', year: '2-digit' })}</strong>
                   </div>
                 )}
@@ -259,35 +298,55 @@ export const Profile: React.FC = () => {
         </section>
 
         {/* Preferences */}
-        <section className="bg-white rounded-[24px] p-6 shadow-sm border border-border">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 rounded-full bg-sage-pale flex items-center justify-center text-sage">
+        <section className="bg-white rounded-2xl sm:rounded-[24px] p-4 sm:p-6 shadow-2xs border border-border/80">
+          <div className="flex items-center gap-2.5 sm:gap-3 mb-4 sm:mb-5">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-sage-pale flex items-center justify-center text-sage shrink-0">
               <Settings className="w-5 h-5" />
             </div>
-            <h3 className="font-serif text-2xl text-charcoal">App Preferences</h3>
+            <div>
+              <h3 className="font-serif text-xl sm:text-2xl text-charcoal leading-tight">App Preferences</h3>
+              <p className="text-medium text-xs sm:text-sm mt-0.5">Customize display units and calendar start day</p>
+            </div>
           </div>
 
-          <div className="space-y-6 max-w-xl">
+          <div className="space-y-3">
             {/* Weight Unit */}
-            <div className="flex items-start justify-between p-4 bg-gray-50 rounded-[16px] border border-border">
-              <div>
-                <h4 className="font-semibold text-charcoal flex items-center gap-2 mb-1">
-                  <Weight className="w-4 h-4 text-sage" />
-                  Unit of Measurement
+            <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-3 p-3.5 bg-cream/40 rounded-2xl border border-border/70">
+              <div className="min-w-0 flex-1">
+                <h4 className="font-semibold text-charcoal text-[13.5px] sm:text-sm flex items-center gap-2">
+                  <Weight className="w-4 h-4 text-sage shrink-0" />
+                  <span>Unit of Measurement</span>
                 </h4>
-                <p className="text-medium text-sm">Choose how you want to track your weight in the Vitals section.</p>
+                <p className="text-medium text-[11.5px] sm:text-xs mt-0.5 leading-snug">
+                  Choose how you want to track your weight in Vitals.
+                </p>
               </div>
-              <div className="flex bg-white border border-border rounded-[8px] overflow-hidden shadow-sm">
+              <div className="inline-flex p-1 bg-white border border-border/80 rounded-xl shrink-0 self-end xs:self-auto shadow-2xs">
                 <button
-                  className={`px-4 py-2 text-sm font-medium transition-colors ${state.weightUnit !== 'lbs' ? 'bg-sage text-white' : 'text-medium hover:bg-sage-pale hover:text-sage'}`}
-                  onClick={() => updateState({ weightUnit: 'kg' })}
+                  type="button"
+                  className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                    state.weightUnit !== 'lbs'
+                      ? 'bg-sage text-white shadow-3xs'
+                      : 'text-medium hover:text-charcoal'
+                  }`}
+                  onClick={() => {
+                    triggerHaptic('light');
+                    updateState({ weightUnit: 'kg' });
+                  }}
                 >
                   kg
                 </button>
-                <div className="w-px bg-border"></div>
                 <button
-                  className={`px-4 py-2 text-sm font-medium transition-colors ${state.weightUnit === 'lbs' ? 'bg-sage text-white' : 'text-medium hover:bg-sage-pale hover:text-sage'}`}
-                  onClick={() => updateState({ weightUnit: 'lbs' })}
+                  type="button"
+                  className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                    state.weightUnit === 'lbs'
+                      ? 'bg-sage text-white shadow-3xs'
+                      : 'text-medium hover:text-charcoal'
+                  }`}
+                  onClick={() => {
+                    triggerHaptic('light');
+                    updateState({ weightUnit: 'lbs' });
+                  }}
                 >
                   lbs
                 </button>
@@ -295,67 +354,85 @@ export const Profile: React.FC = () => {
             </div>
 
             {/* Calendar Start Day */}
-            <div className="flex items-start justify-between p-4 bg-gray-50 rounded-[16px] border border-border">
-              <div>
-                <h4 className="font-semibold text-charcoal flex items-center gap-2 mb-1">
-                  <Calendar className="w-4 h-4 text-sage" />
-                  Calendar Start Day
+            <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-3 p-3.5 bg-cream/40 rounded-2xl border border-border/70">
+              <div className="min-w-0 flex-1">
+                <h4 className="font-semibold text-charcoal text-[13.5px] sm:text-sm flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-sage shrink-0" />
+                  <span>Calendar Start Day</span>
                 </h4>
-                <p className="text-medium text-sm">Select the preferred first day of the week for calendars in the app.</p>
+                <p className="text-medium text-[11.5px] sm:text-xs mt-0.5 leading-snug">
+                  First day of the week for calendars in the app.
+                </p>
               </div>
-              <div className="flex bg-white border border-border rounded-[8px] overflow-hidden shadow-sm">
+              <div className="inline-flex p-1 bg-white border border-border/80 rounded-xl shrink-0 self-end xs:self-auto shadow-2xs">
                 <button
-                  className={`px-4 py-2 text-sm font-medium transition-colors ${state.calendarStartDay !== 'sunday' ? 'bg-sage text-white' : 'text-medium hover:bg-sage-pale hover:text-sage'}`}
-                  onClick={() => updateState({ calendarStartDay: 'monday' })}
+                  type="button"
+                  className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                    state.calendarStartDay !== 'sunday'
+                      ? 'bg-sage text-white shadow-3xs'
+                      : 'text-medium hover:text-charcoal'
+                  }`}
+                  onClick={() => {
+                    triggerHaptic('light');
+                    updateState({ calendarStartDay: 'monday' });
+                  }}
                 >
                   Mon
                 </button>
-                <div className="w-px bg-border"></div>
                 <button
-                  className={`px-4 py-2 text-sm font-medium transition-colors ${state.calendarStartDay === 'sunday' ? 'bg-sage text-white' : 'text-medium hover:bg-sage-pale hover:text-sage'}`}
-                  onClick={() => updateState({ calendarStartDay: 'sunday' })}
+                  type="button"
+                  className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                    state.calendarStartDay === 'sunday'
+                      ? 'bg-sage text-white shadow-3xs'
+                      : 'text-medium hover:text-charcoal'
+                  }`}
+                  onClick={() => {
+                    triggerHaptic('light');
+                    updateState({ calendarStartDay: 'sunday' });
+                  }}
                 >
                   Sun
                 </button>
               </div>
             </div>
-            
           </div>
         </section>
 
         {/* Cloud Sync & Privacy */}
-        <section className="bg-white rounded-[24px] p-6 shadow-sm border border-border">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-500">
+        <section className="bg-white rounded-2xl sm:rounded-[24px] p-4 sm:p-6 shadow-2xs border border-border/80">
+          <div className="flex items-center gap-2.5 sm:gap-3 mb-4 sm:mb-5">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-500 shrink-0">
               <Cloud className="w-5 h-5" />
             </div>
-            <h3 className="font-serif text-2xl text-charcoal">Data Privacy & Cloud Sync</h3>
+            <div>
+              <h3 className="font-serif text-xl sm:text-2xl text-charcoal leading-tight">Data Privacy & Security</h3>
+              <p className="text-medium text-xs sm:text-sm mt-0.5">Hardware encryption and private cloud sync</p>
+            </div>
           </div>
 
-          <div className="space-y-4 max-w-xl">
-            <div className="flex items-start gap-4 p-4 bg-blue-50/30 rounded-[16px] border border-blue-100">
-              <ShieldCheck className="w-6 h-6 text-blue-500 shrink-0 mt-0.5" />
+          <div className="space-y-3">
+            <div className="flex items-start gap-3 p-3.5 bg-blue-50/40 rounded-2xl border border-blue-100">
+              <ShieldCheck className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
               <div>
-                <h4 className="font-semibold text-charcoal mb-1">Your Data is Secure</h4>
-                <p className="text-medium text-sm leading-relaxed">
+                <h4 className="font-semibold text-charcoal text-[13.5px] sm:text-sm mb-0.5">Your Data is Secure & Encrypted</h4>
+                <p className="text-medium text-[11.5px] sm:text-xs leading-relaxed">
                   Tracking data (kicks, vitals, mood) is encrypted and synced to your private cloud profile. This allows you to access your journey from any device.
                 </p>
               </div>
             </div>
 
             {/* AI Processing Consent Setting */}
-            <div id="ai-consent-setting" className="p-4 bg-sage-pale/30 rounded-[16px] border border-sage/20">
-              <div className="flex items-start justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-sage shrink-0" />
-                    <h4 className="font-semibold text-charcoal text-sm">AI Features & Processing</h4>
+            <div id="ai-consent-setting" className="p-3.5 bg-cream/40 rounded-2xl border border-border/70">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-7 h-7 rounded-lg bg-sage-pale text-sage-dark flex items-center justify-center shrink-0 border border-sage/20">
+                    <Sparkles className="w-4 h-4" />
                   </div>
-                  <p className="text-medium text-xs sm:text-sm leading-relaxed">
-                    Allow Bloom AI chat, the food safety scanner, and medical report analysis to process photos and health details using secure third-party AI models.
-                  </p>
+                  <h4 className="font-semibold text-charcoal text-[13.5px] sm:text-sm truncate">
+                    AI Features & Processing
+                  </h4>
                 </div>
-                <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5" aria-label="Toggle AI processing consent">
+                <label className="relative inline-flex items-center cursor-pointer shrink-0" aria-label="Toggle AI processing consent">
                   <input
                     type="checkbox"
                     checked={isAiEnabled}
@@ -365,26 +442,32 @@ export const Profile: React.FC = () => {
                   <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sage"></div>
                 </label>
               </div>
+              <p className="text-medium text-[11.5px] sm:text-xs mt-2 leading-relaxed">
+                Allow Bloom AI chat, food safety scanner, and medical report analysis to process photos and health details using secure third-party AI models.
+              </p>
             </div>
 
             {/* Biometric Maternal Privacy Shield */}
-            <div id="biometric-lock-setting" className="p-4 bg-sage-pale/40 rounded-[16px] border border-sage/30">
-              <div className="flex items-start justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <Fingerprint className="w-5 h-5 text-sage shrink-0" />
-                    <h4 className="font-semibold text-charcoal text-sm">Biometric Privacy Shield (App Lock)</h4>
-                    {biometricInfo?.isSupported && (
-                      <span className="text-[10px] font-bold uppercase tracking-wider bg-sage/20 text-sage-dark px-2 py-0.5 rounded-full">
-                        {biometricInfo.label}
-                      </span>
-                    )}
+            <div id="biometric-lock-setting" className="p-3.5 bg-sage-pale/40 rounded-2xl border border-sage/30">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-7 h-7 rounded-lg bg-sage text-white flex items-center justify-center shrink-0 shadow-2xs">
+                    <Fingerprint className="w-4 h-4" />
                   </div>
-                  <p className="text-medium text-xs sm:text-sm leading-relaxed">
-                    Lock maternal vitals and medical logs behind hardware-backed {biometricInfo?.label || 'Fingerprint / Face Unlock'}. Requires authentication on launch and after 1 minute of inactivity.
-                  </p>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <h4 className="font-semibold text-charcoal text-[13.5px] sm:text-sm truncate">
+                        Biometric App Lock
+                      </h4>
+                      {biometricInfo?.isSupported && (
+                        <span className="text-[9px] font-bold uppercase tracking-wider bg-white/90 border border-sage/30 text-sage-dark px-1.5 py-0.2 rounded-full whitespace-nowrap">
+                          {biometricInfo.label}
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 </div>
-                <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5" aria-label="Toggle Biometric Lock">
+                <label className="relative inline-flex items-center cursor-pointer shrink-0" aria-label="Toggle Biometric Lock">
                   <input
                     type="checkbox"
                     checked={isBiometricEnabled}
@@ -394,24 +477,27 @@ export const Profile: React.FC = () => {
                   <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sage"></div>
                 </label>
               </div>
+              <p className="text-medium text-[11.5px] sm:text-xs mt-2 leading-relaxed">
+                Lock maternal vitals and medical logs behind hardware-backed {biometricInfo?.label || 'Fingerprint'}. Requires authentication on launch and after 1 minute of inactivity.
+              </p>
             </div>
 
-            <div className="p-4 bg-gray-50 rounded-[16px] border border-border">
-              <h4 className="text-[12px] font-semibold tracking-wide uppercase text-light mb-2">Retention Policy</h4>
-              <p className="text-medium text-sm leading-relaxed">
+            <div className="p-3.5 bg-cream/30 rounded-2xl border border-border/70">
+              <h4 className="text-[11px] font-bold tracking-wider uppercase text-charcoal/70 mb-1">Retention Policy</h4>
+              <p className="text-medium text-[11.5px] sm:text-xs leading-relaxed">
                 Your pregnancy journey and health logs are safely preserved in your private cloud profile for as long as your account remains active. You can export a complete summary of your records as a PDF at any time, or permanently delete your account and erase all associated data whenever you wish using the Delete My Account option below.
               </p>
             </div>
 
             {/* Self-Service Account Deletion */}
-            <div className="p-4 bg-red-50/40 rounded-[16px] border border-red-200">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="p-3.5 bg-red-50/40 rounded-2xl border border-red-200">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h4 className="font-semibold text-red-950 mb-1 flex items-center gap-2">
+                  <h4 className="font-semibold text-red-950 text-[13.5px] sm:text-sm mb-0.5 flex items-center gap-1.5">
                     <Trash2 className="w-4 h-4 text-red-600 shrink-0" />
-                    Delete My Account
+                    <span>Delete My Account</span>
                   </h4>
-                  <p className="text-red-800/80 text-sm leading-relaxed">
+                  <p className="text-red-800/80 text-[11.5px] sm:text-xs leading-relaxed">
                     Permanently delete your account, journeys, tracking logs, and cloud backups. This cannot be undone.
                   </p>
                 </div>
@@ -422,7 +508,7 @@ export const Profile: React.FC = () => {
                     setDeleteError(null);
                     setShowDeleteModal(true);
                   }}
-                  className="px-4 py-2 bg-white text-red-600 border border-red-300 hover:bg-red-50 hover:border-red-400 font-medium text-sm rounded-xl transition-colors cursor-pointer shrink-0 self-start sm:self-center"
+                  className="px-3.5 py-1.5 bg-white text-red-600 border border-red-300 hover:bg-red-50 font-bold text-xs rounded-xl transition-all cursor-pointer shrink-0 self-start sm:self-center shadow-3xs"
                 >
                   Delete My Account
                 </button>
@@ -431,55 +517,160 @@ export const Profile: React.FC = () => {
           </div>
         </section>
 
-        {/* Legal Links */}
-        <section className="bg-white rounded-[24px] p-6 shadow-sm border border-border">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 rounded-full bg-sage-pale flex items-center justify-center text-sage">
+        {/* Legal Links — High-End Inset Grouped List Pattern */}
+        <section className="bg-white rounded-2xl sm:rounded-[24px] p-4 sm:p-6 shadow-2xs border border-border/80">
+          <div className="flex items-center gap-2.5 sm:gap-3 mb-4 sm:mb-5">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-sage-pale flex items-center justify-center text-sage shrink-0">
               <FileText className="w-5 h-5" />
             </div>
-            <h3 className="font-serif text-2xl text-charcoal">Legal & Support</h3>
+            <div>
+              <h3 className="font-serif text-xl sm:text-2xl text-charcoal leading-tight">Legal & Support</h3>
+              <p className="text-medium text-xs sm:text-sm mt-0.5">Clinical disclosures, compliance standards, and assistance</p>
+            </div>
           </div>
           
-          <div className="space-y-3">
+          <div className="bg-cream/20 border border-border/80 rounded-2xl overflow-hidden divide-y divide-border/60 shadow-3xs">
+            {/* 1. DPDP Data Rights */}
             <button
               type="button"
-              onClick={() => setShowComplianceModal(true)}
-              className="w-full flex items-center justify-between p-4 bg-gray-50 rounded-[16px] border border-border hover:bg-sage-pale/50 transition-colors cursor-pointer group text-left"
+              onClick={() => {
+                triggerHaptic('light');
+                setShowComplianceModal(true);
+              }}
+              className="w-full flex items-center justify-between p-3.5 hover:bg-sage-pale/30 active:bg-sage-pale/50 transition-colors cursor-pointer group text-left"
             >
-              <div className="flex items-center gap-2.5">
-                <ShieldCheck className="w-4 h-4 text-terracotta" />
-                <span className="font-medium text-charcoal group-hover:text-terracotta">
-                  DPDP Data Rights & Medical Disclaimer (Bilingual)
+              <div className="flex items-center gap-3 min-w-0 pr-2">
+                <div className="w-7 h-7 rounded-lg bg-terracotta/10 text-terracotta flex items-center justify-center shrink-0">
+                  <ShieldCheck size={16} />
+                </div>
+                <span className="font-medium text-charcoal text-[13px] sm:text-sm group-hover:text-terracotta transition-colors truncate">
+                  DPDP Data Rights & Consent (Bilingual)
                 </span>
               </div>
-              <span className="text-terracotta font-semibold text-xs bg-terracotta/10 px-2.5 py-1 rounded-full">
-                Review
-              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="text-terracotta font-bold text-[10px] bg-terracotta/10 px-2 py-0.5 rounded-full border border-terracotta/20">
+                  Review
+                </span>
+                <ChevronRight size={15} className="text-light group-hover:text-charcoal transition-colors" />
+              </div>
             </button>
-            <button onClick={() => setShowDisclaimer(true)} className="w-full flex items-center justify-between p-4 bg-gray-50 rounded-[16px] border border-border hover:bg-sage-pale/50 transition-colors cursor-pointer group text-left">
-              <span className="font-medium text-charcoal group-hover:text-sage">Medical Disclaimer</span>
-              <span className="text-sage">→</span>
+
+            {/* 2. Medical Disclaimer */}
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                setShowDisclaimer(true);
+              }}
+              className="w-full flex items-center justify-between p-3.5 hover:bg-sage-pale/30 active:bg-sage-pale/50 transition-colors cursor-pointer group text-left"
+            >
+              <div className="flex items-center gap-3 min-w-0 pr-2">
+                <div className="w-7 h-7 rounded-lg bg-sage-pale text-sage-dark flex items-center justify-center shrink-0">
+                  <Stethoscope size={15} />
+                </div>
+                <span className="font-medium text-charcoal text-[13px] sm:text-sm group-hover:text-sage-dark transition-colors truncate">
+                  Medical Disclaimer & Clinical Scope
+                </span>
+              </div>
+              <ChevronRight size={15} className="text-light group-hover:text-charcoal transition-colors shrink-0" />
             </button>
-            <a href="/privacy" onClick={(e) => { e.preventDefault(); navigate('/privacy'); }} className="flex items-center justify-between p-4 bg-gray-50 rounded-[16px] border border-border hover:bg-sage-pale/50 transition-colors cursor-pointer group">
-              <span className="font-medium text-charcoal group-hover:text-sage">Privacy Policy</span>
-              <span className="text-sage">→</span>
-            </a>
-            <a href="/terms" onClick={(e) => { e.preventDefault(); navigate('/terms'); }} className="flex items-center justify-between p-4 bg-gray-50 rounded-[16px] border border-border hover:bg-sage-pale/50 transition-colors cursor-pointer group">
-              <span className="font-medium text-charcoal group-hover:text-sage">Terms of Service</span>
-              <span className="text-sage">→</span>
-            </a>
-            <a href="/blogs" onClick={(e) => { e.preventDefault(); navigate('/blogs'); }} className="flex items-center justify-between p-4 bg-gray-50 rounded-[16px] border border-border hover:bg-sage-pale/50 transition-colors cursor-pointer group">
-              <span className="font-medium text-charcoal group-hover:text-sage">Pregnancy Blogs & Guides</span>
-              <span className="text-sage">→</span>
-            </a>
-            <a href="/careers" onClick={(e) => { e.preventDefault(); navigate('/careers'); }} className="flex items-center justify-between p-4 bg-gray-50 rounded-[16px] border border-border hover:bg-sage-pale/50 transition-colors cursor-pointer group">
-              <span className="font-medium text-charcoal group-hover:text-sage">Careers at Our Pregnancy</span>
-              <span className="text-sage">→</span>
-            </a>
-            <a href="mailto:grievance@ourpregnancy.in" onClick={(e) => handleEmailClick("grievance@ourpregnancy.in", e)} className="flex items-center justify-between p-4 bg-gray-50 rounded-[16px] border border-border hover:bg-sage-pale/50 transition-colors cursor-pointer group">
-              <span className="font-medium text-charcoal group-hover:text-sage">Contact Support / Grievance Officer</span>
-              <span className="text-sage">→</span>
-            </a>
+
+            {/* 3. Privacy Policy */}
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                navigate('/privacy');
+              }}
+              className="w-full flex items-center justify-between p-3.5 hover:bg-sage-pale/30 active:bg-sage-pale/50 transition-colors cursor-pointer group text-left"
+            >
+              <div className="flex items-center gap-3 min-w-0 pr-2">
+                <div className="w-7 h-7 rounded-lg bg-sage-pale text-sage-dark flex items-center justify-center shrink-0">
+                  <Lock size={15} />
+                </div>
+                <span className="font-medium text-charcoal text-[13px] sm:text-sm group-hover:text-sage-dark transition-colors truncate">
+                  Privacy Policy & Data Security
+                </span>
+              </div>
+              <ChevronRight size={15} className="text-light group-hover:text-charcoal transition-colors shrink-0" />
+            </button>
+
+            {/* 4. Terms of Service */}
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                navigate('/terms');
+              }}
+              className="w-full flex items-center justify-between p-3.5 hover:bg-sage-pale/30 active:bg-sage-pale/50 transition-colors cursor-pointer group text-left"
+            >
+              <div className="flex items-center gap-3 min-w-0 pr-2">
+                <div className="w-7 h-7 rounded-lg bg-sage-pale text-sage-dark flex items-center justify-center shrink-0">
+                  <FileText size={15} />
+                </div>
+                <span className="font-medium text-charcoal text-[13px] sm:text-sm group-hover:text-sage-dark transition-colors truncate">
+                  Terms of Service & EULA
+                </span>
+              </div>
+              <ChevronRight size={15} className="text-light group-hover:text-charcoal transition-colors shrink-0" />
+            </button>
+
+            {/* 5. Blogs & Guides */}
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                navigate('/blogs');
+              }}
+              className="w-full flex items-center justify-between p-3.5 hover:bg-sage-pale/30 active:bg-sage-pale/50 transition-colors cursor-pointer group text-left"
+            >
+              <div className="flex items-center gap-3 min-w-0 pr-2">
+                <div className="w-7 h-7 rounded-lg bg-sage-pale text-sage-dark flex items-center justify-center shrink-0">
+                  <BookOpen size={15} />
+                </div>
+                <span className="font-medium text-charcoal text-[13px] sm:text-sm group-hover:text-sage-dark transition-colors truncate">
+                  Pregnancy Blogs & Evidence Guides
+                </span>
+              </div>
+              <ChevronRight size={15} className="text-light group-hover:text-charcoal transition-colors shrink-0" />
+            </button>
+
+            {/* 6. Careers */}
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                navigate('/careers');
+              }}
+              className="w-full flex items-center justify-between p-3.5 hover:bg-sage-pale/30 active:bg-sage-pale/50 transition-colors cursor-pointer group text-left"
+            >
+              <div className="flex items-center gap-3 min-w-0 pr-2">
+                <div className="w-7 h-7 rounded-lg bg-sage-pale text-sage-dark flex items-center justify-center shrink-0">
+                  <Briefcase size={15} />
+                </div>
+                <span className="font-medium text-charcoal text-[13px] sm:text-sm group-hover:text-sage-dark transition-colors truncate">
+                  Careers at Our Pregnancy
+                </span>
+              </div>
+              <ChevronRight size={15} className="text-light group-hover:text-charcoal transition-colors shrink-0" />
+            </button>
+
+            {/* 7. Contact Support */}
+            <button
+              type="button"
+              onClick={(e) => handleEmailClick("grievance@ourpregnancy.in", e)}
+              className="w-full flex items-center justify-between p-3.5 hover:bg-sage-pale/30 active:bg-sage-pale/50 transition-colors cursor-pointer group text-left"
+            >
+              <div className="flex items-center gap-3 min-w-0 pr-2">
+                <div className="w-7 h-7 rounded-lg bg-sage-pale text-sage-dark flex items-center justify-center shrink-0">
+                  <HelpCircle size={15} />
+                </div>
+                <span className="font-medium text-charcoal text-[13px] sm:text-sm group-hover:text-sage-dark transition-colors truncate">
+                  Contact Support & Grievance Officer
+                </span>
+              </div>
+              <ChevronRight size={15} className="text-light group-hover:text-charcoal transition-colors shrink-0" />
+            </button>
           </div>
         </section>
 
