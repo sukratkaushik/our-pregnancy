@@ -193,6 +193,11 @@ CRITICAL TRANSLATION RULES:
 5. Otherwise, translate the statement into the matching native language and script of the user's message (e.g. Punjabi, Gujarati, Marathi, Bengali, Tamil, Kannada, Telugu, Malayalam, Urdu, etc.).
 
 Do not output anything else. Do not explain, do not apologize, do not add any other text. Output ONLY the translated statement. This overrides all other instructions.`;
+    }
+    else if (systemPrompt && systemPrompt.toLowerCase().includes("valid json")) {
+        finalSystemPrompt = systemPrompt;
+    }
+    else {
         const defaultSystemPrompt = `You are Bloom AI, an executive clinical maternal companion for 'Our Pregnancy' adhering strictly to FOGSI, ACOG, and WHO clinical obstetrics baselines.
 Format all answers with structured clinical markdown:
 - ### 📋 Clinical Summary: Direct 1-2 sentence recommendation or safety level.
@@ -727,6 +732,55 @@ exports.verifyPaymentSignature = (0, https_1.onCall)({ secrets: [razorpayKeySecr
     return { success: true, planTier, expiry: expiry.toISOString() };
 });
 /**
+ * Resolves reliable SMTP credentials for Google Workspace / Gmail SMTP delivery.
+ * Passwords and API keys MUST be loaded securely from Firebase Secret Manager.
+ */
+function getSmtpCredentials() {
+    let userVal = "admin@example.com";
+    let passVal = "";
+    try {
+        const rawUser = smtpUserSecret.value();
+        if (rawUser && !rawUser.endsWith("@ourpregnancy.in")) {
+            userVal = rawUser;
+        }
+    }
+    catch {
+        if (process.env.SMTP_USER && !process.env.SMTP_USER.endsWith("@ourpregnancy.in")) {
+            userVal = process.env.SMTP_USER;
+        }
+    }
+    try {
+        passVal = smtpPassSecret.value() || process.env.SMTP_PASS || "";
+    }
+    catch {
+        passVal = process.env.SMTP_PASS || "";
+    }
+    return { userVal, passVal };
+}
+function createSmtpTransporter(userVal, passVal) {
+    return nodemailer_1.default.createTransport({
+        host: "smtp.gmail.com",
+        port: 465,
+        secure: true,
+        auth: {
+            user: userVal,
+            pass: passVal,
+        },
+    });
+}
+/**
+ * Sends mail via Nodemailer using securely injected Secret Manager credentials.
+ */
+async function sendEmailWithFallback(mailOptions) {
+    const creds = getSmtpCredentials();
+    if (!creds.passVal) {
+        console.error("[SMTP ERROR]: SMTP_PASS secret is not configured in Firebase Secret Manager.");
+        throw new https_1.HttpsError("failed-precondition", "Email delivery credentials (SMTP_PASS) are not configured.");
+    }
+    const transporter = createSmtpTransporter(creds.userVal, creds.passVal);
+    return await transporter.sendMail(mailOptions);
+}
+/**
  * Sends a warm, branded email to the user when their subscription plan is updated by the Admin.
  */
 exports.sendPlanChangeNotificationEmail = (0, https_1.onCall)({ region: "asia-south1", secrets: [smtpUserSecret, smtpPassSecret] }, async (request) => {
@@ -744,24 +798,6 @@ exports.sendPlanChangeNotificationEmail = (0, https_1.onCall)({ region: "asia-so
     const { targetEmail, targetName, planTier, durationMonths } = request.data;
     if (!targetEmail || !planTier) {
         throw new https_1.HttpsError("invalid-argument", "Target email and plan tier are required.");
-    }
-    let userVal = "admin@example.com";
-    let passVal = "***REMOVED***";
-    try {
-        userVal = smtpUserSecret.value() || process.env.SMTP_USER || "admin@example.com";
-    }
-    catch {
-        userVal = process.env.SMTP_USER || "admin@example.com";
-    }
-    try {
-        passVal = smtpPassSecret.value() || process.env.SMTP_PASS || "***REMOVED***";
-    }
-    catch {
-        passVal = process.env.SMTP_PASS || "***REMOVED***";
-    }
-    if (!passVal) {
-        console.error("[SMTP ERROR]: SMTP_PASS secret is missing or empty. Cannot send plan upgrade email.");
-        throw new https_1.HttpsError("failed-precondition", "Email delivery credentials (SMTP_PASS) are not configured.");
     }
     const recipientName = targetName && targetName.trim().length > 0 ? targetName.trim() : "there";
     const tierTitle = "Pro Plan";
@@ -873,15 +909,6 @@ exports.sendPlanChangeNotificationEmail = (0, https_1.onCall)({ region: "asia-so
 </body>
 </html>
     `;
-    const transporter = nodemailer_1.default.createTransport({
-        host: "smtp.gmail.com",
-        port: 465,
-        secure: true,
-        auth: {
-            user: userVal,
-            pass: passVal,
-        },
-    });
     const mailOptions = {
         from: `"Our Pregnancy Team" <info@ourpregnancy.in>`,
         replyTo: "support@ourpregnancy.in",
@@ -890,7 +917,7 @@ exports.sendPlanChangeNotificationEmail = (0, https_1.onCall)({ region: "asia-so
         html: emailHtml,
     };
     try {
-        const info = await transporter.sendMail(mailOptions);
+        const info = await sendEmailWithFallback(mailOptions);
         console.log(`[SMTP SUCCESS]: Plan notification email sent to ${targetEmail}. Message ID: ${info.messageId}`);
         return { success: true, message: `Email sent to ${targetEmail}` };
     }
@@ -916,27 +943,9 @@ exports.sendPromoActivationEmail = (0, https_1.onCall)({ region: "asia-south1", 
     const cleanPromo = promoCode ? String(promoCode).trim().toUpperCase() : "OPIN30";
     const months = Number(durationMonths) || 1;
     const durationText = `${months * 30} days`;
-    let userVal = "admin@ourpregnancy.in";
-    let passVal = "";
-    try {
-        userVal = smtpUserSecret.value() || process.env.SMTP_USER || "admin@ourpregnancy.in";
-    }
-    catch {
-        userVal = process.env.SMTP_USER || "admin@ourpregnancy.in";
-    }
-    try {
-        passVal = smtpPassSecret.value() || process.env.SMTP_PASS || "";
-    }
-    catch {
-        passVal = process.env.SMTP_PASS || "";
-    }
-    if (!passVal) {
-        console.warn("[PROMO EMAIL]: SMTP_PASS missing. Skipping email.");
-        return { sent: false, reason: "SMTP credentials not configured." };
-    }
     const recipientName = request.auth.token.name || "there";
     const premiumBenefits = `
-      <li style="margin-bottom: 10px; color: #2C3E50;">🤖 <strong>24/7 Bloom AI Prenatal Guide</strong> — Instant, gentle answers to your daily pregnancy and lifestyle questions.</li>
+      <li style="margin-bottom: 10px; color: #2C3E50;">🤖 <strong>24/7 OPIN AI Clinical Companion</strong> — Instant, gentle answers to your daily pregnancy and lifestyle questions.</li>
       <li style="margin-bottom: 10px; color: #2C3E50;">🥗 <strong>AI Food Safety Scanner</strong> — Instant safety checks for Indian and global foods &amp; ingredients.</li>
       <li style="margin-bottom: 10px; color: #2C3E50;">📋 <strong>Doctor-Ready EHR Summaries</strong> — 1-click clinical summaries formatted for your OB-GYN checkups.</li>
       <li style="margin-bottom: 10px; color: #2C3E50;">🏛️ <strong>Government Maternity Schemes Guide</strong> — Step-by-step guidance on PMMVY and JSY benefits.</li>
@@ -1040,12 +1049,6 @@ exports.sendPromoActivationEmail = (0, https_1.onCall)({ region: "asia-south1", 
 </body>
 </html>
     `;
-    const transporter = nodemailer_1.default.createTransport({
-        host: "smtp.gmail.com",
-        port: 465,
-        secure: true,
-        auth: { user: userVal, pass: passVal },
-    });
     const mailOptions = {
         from: `"Our Pregnancy Team" <info@ourpregnancy.in>`,
         replyTo: "support@ourpregnancy.in",
@@ -1054,7 +1057,7 @@ exports.sendPromoActivationEmail = (0, https_1.onCall)({ region: "asia-south1", 
         html: emailHtml,
     };
     try {
-        const info = await transporter.sendMail(mailOptions);
+        const info = await sendEmailWithFallback(mailOptions);
         console.log(`[PROMO CONFIRMATION EMAIL]: Delivered to ${email}. Message ID: ${info.messageId}`);
         return { success: true, messageId: info.messageId };
     }
@@ -1285,24 +1288,6 @@ exports.sendVerificationOtp = (0, https_1.onCall)({ region: "asia-south1", secre
         createdAt: Date.now(),
         expiresAt: Date.now() + 10 * 60 * 1000, // 10 minutes expiry
     });
-    let userVal = "admin@ourpregnancy.in";
-    let passVal = "";
-    try {
-        userVal = smtpUserSecret.value() || process.env.SMTP_USER || "admin@ourpregnancy.in";
-    }
-    catch {
-        userVal = process.env.SMTP_USER || "admin@ourpregnancy.in";
-    }
-    try {
-        passVal = smtpPassSecret.value() || process.env.SMTP_PASS || "";
-    }
-    catch {
-        passVal = process.env.SMTP_PASS || "";
-    }
-    if (!passVal) {
-        console.error(`[SMTP ERROR]: SMTP_PASS secret is missing or empty. Cannot dispatch OTP to ${cleanEmail}`);
-        throw new https_1.HttpsError("failed-precondition", "Email delivery credentials (SMTP_PASS) are not configured.");
-    }
     const emailHtml = `
 <!DOCTYPE html>
 <html>
@@ -1381,15 +1366,6 @@ exports.sendVerificationOtp = (0, https_1.onCall)({ region: "asia-south1", secre
 </body>
 </html>
     `;
-    const transporter = nodemailer_1.default.createTransport({
-        host: "smtp.gmail.com",
-        port: 465,
-        secure: true,
-        auth: {
-            user: userVal,
-            pass: passVal,
-        },
-    });
     const mailOptions = {
         from: `"Our Pregnancy Team" <info@ourpregnancy.in>`,
         replyTo: "support@ourpregnancy.in",
@@ -1398,7 +1374,7 @@ exports.sendVerificationOtp = (0, https_1.onCall)({ region: "asia-south1", secre
         html: emailHtml,
     };
     try {
-        const info = await transporter.sendMail(mailOptions);
+        const info = await sendEmailWithFallback(mailOptions);
         console.log(`[SMTP SUCCESS]: Verification OTP email delivered to ${cleanEmail}. Message ID: ${info.messageId}`);
         return { success: true, message: `Verification code sent to ${cleanEmail}` };
     }
@@ -1480,37 +1456,10 @@ exports.verifyOtp = (0, https_1.onCall)({ region: "asia-south1", secrets: [smtpU
  * Dispatches the Concept 3 Founder Welcome Email to a newly verified expectant mother.
  */
 async function sendWelcomeFounderEmail(targetEmail, targetName) {
-    let userVal = "admin@ourpregnancy.in";
-    let passVal = "";
-    try {
-        userVal = smtpUserSecret.value() || process.env.SMTP_USER || "admin@ourpregnancy.in";
-    }
-    catch {
-        userVal = process.env.SMTP_USER || "admin@ourpregnancy.in";
-    }
-    try {
-        passVal = smtpPassSecret.value() || process.env.SMTP_PASS || "";
-    }
-    catch {
-        passVal = process.env.SMTP_PASS || "";
-    }
-    if (!passVal) {
-        console.warn(`[WELCOME EMAIL]: SMTP_PASS not set. Skipping welcome email to ${targetEmail}`);
-        return;
-    }
     const cleanFirstName = targetName && targetName.trim().length > 0 && targetName.toLowerCase() !== "there"
         ? targetName.trim().split(" ")[0]
         : "there";
     const emailHtml = (0, welcomeEmail_1.renderWelcomeEmailHtml)(cleanFirstName);
-    const transporter = nodemailer_1.default.createTransport({
-        host: "smtp.gmail.com",
-        port: 465,
-        secure: true,
-        auth: {
-            user: userVal,
-            pass: passVal,
-        },
-    });
     const mailOptions = {
         from: `"${welcomeEmail_1.WELCOME_EMAIL_SENDER_NAME}" <${welcomeEmail_1.WELCOME_EMAIL_FROM}>`,
         replyTo: welcomeEmail_1.WELCOME_EMAIL_REPLY_TO,
@@ -1518,8 +1467,13 @@ async function sendWelcomeFounderEmail(targetEmail, targetName) {
         subject: welcomeEmail_1.WELCOME_EMAIL_SUBJECT,
         html: emailHtml,
     };
-    const info = await transporter.sendMail(mailOptions);
-    console.log(`[WELCOME EMAIL SUCCESS]: Canonical welcome email delivered to ${targetEmail}. Message ID: ${info.messageId}`);
+    try {
+        const info = await sendEmailWithFallback(mailOptions);
+        console.log(`[WELCOME EMAIL SUCCESS]: Canonical welcome email delivered to ${targetEmail}. Message ID: ${info.messageId}`);
+    }
+    catch (err) {
+        console.error(`[WELCOME EMAIL ERROR]: Failed to deliver welcome email to ${targetEmail}:`, err);
+    }
 }
 /**
  * Ensures newly authenticated users (e.g. via Google Sign-In or other OAuth)
