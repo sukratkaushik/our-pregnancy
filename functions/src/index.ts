@@ -1114,10 +1114,8 @@ export const getAdminUsersList = onCall(
       throw new HttpsError("unauthenticated", "Authentication is required.");
     }
 
-    const callerEmail = request.auth.token.email;
     const db = admin.firestore();
-    const callerDoc = await db.collection("users").doc(request.auth.uid).get();
-    const isCallerAdmin = callerEmail === "admin@example.com" || callerEmail === "admin@ourpregnancy.in" || callerDoc.data()?.role === "admin";
+    const isCallerAdmin = await isAuthorizedAdmin(request.auth);
 
     if (!isCallerAdmin) {
       throw new HttpsError("permission-denied", "Only administrators can view the user directory.");
@@ -1139,6 +1137,8 @@ export const getAdminUsersList = onCall(
       for (const authUser of listUsersResult.users) {
         seenUids.add(authUser.uid);
         const existingDoc = firestoreUserMap.get(authUser.uid) || {};
+        const normEmail = authUser.email?.toLowerCase()?.trim() || "";
+        const isSuperAdmin = Boolean(normEmail && ADMIN_EMAILS.includes(normEmail));
 
         // If Firestore document is missing, backfill it so it's persisted in the DB
         if (!firestoreUserMap.has(authUser.uid)) {
@@ -1146,7 +1146,7 @@ export const getAdminUsersList = onCall(
             uid: authUser.uid,
             email: authUser.email || null,
             displayName: authUser.displayName || null,
-            role: (authUser.email === "admin@example.com" || authUser.email === "admin@ourpregnancy.in") ? "admin" : "user",
+            role: isSuperAdmin ? "admin" : "user",
             planTier: "free",
             planExpiry: null,
             isSetup: false,
@@ -1162,7 +1162,7 @@ export const getAdminUsersList = onCall(
           uid: authUser.uid,
           email: authUser.email || existingDoc.email || null,
           displayName: authUser.displayName || existingDoc.displayName || null,
-          role: existingDoc.role || ((authUser.email === "admin@example.com" || authUser.email === "admin@ourpregnancy.in") ? "admin" : "user"),
+          role: existingDoc.role || (isSuperAdmin ? "admin" : "user"),
           planTier: existingDoc.planTier || "free",
           planExpiry: existingDoc.planExpiry || null,
           isSetup: existingDoc.isSetup ?? false,
