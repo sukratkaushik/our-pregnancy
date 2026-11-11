@@ -996,13 +996,13 @@ export const LandingPage: React.FC = () => {
                 {/* Free Plan Price Display */}
                 <div className="flex flex-col mt-4 mb-6">
                   <div className="flex items-baseline gap-2.5">
-                    <span className="text-[40px] font-serif font-bold text-charcoal">₹0</span>
+                    <span className="text-[40px] font-serif font-bold text-charcoal">$0</span>
                     <span className="text-[13px] font-bold text-sage-dark bg-sage-pale/80 px-2.5 py-0.5 rounded-full border border-sage/25 uppercase tracking-wider">Free Forever</span>
                   </div>
                   <div className="text-[12.5px] text-medium italic mt-1.5">Always free for every mother</div>
                 </div>
 
-                <p className="text-[14px] text-medium mb-6 leading-relaxed">Essential tracking tools, clinical scan guides & government welfare schemes, completely free.</p>
+                <p className="text-[14px] text-medium mb-6 leading-relaxed">Essential tracking tools, trimester milestone guides &amp; government welfare schemes, completely free.</p>
                 <div className="h-px bg-border mb-6" />
                 <ul className="space-y-3.5">
                   {[
@@ -1034,99 +1034,36 @@ export const LandingPage: React.FC = () => {
             {/* Pro Plan */}
             <div className="bg-white border-2 border-sage rounded-[28px] p-8 flex flex-col justify-between shadow-md hover:shadow-xl transition-all duration-300 relative group scale-102">
               <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-sage text-white text-[11px] font-bold tracking-[1.5px] uppercase py-1 px-4 rounded-full shadow-sm whitespace-nowrap">
-                {getPlatform() === 'ios' || getPlatform() === 'android' ? '🎉 70% OFF Intro Offer' : 'Most Popular • 50% OFF'}
+                🎉 70% OFF Intro Offer
               </div>
               <div>
                 <span className="text-[12px] font-bold tracking-[1px] uppercase text-sage">AI Maternal Companion</span>
                 <h3 className="font-serif text-[28px] font-bold text-charcoal mt-2">Pro Plan</h3>
 
-                {/* Pro Plan Price Display */}
-                {getPlatform() === 'ios' ? (
-                  <div className="flex flex-col mt-4 mb-4">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[10.5px] font-bold text-amber-900 bg-amber-100 border border-amber-300/60 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-                        🎉 70% OFF Intro Offer (First 12 Months)
-                      </span>
-                    </div>
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-[40px] font-serif font-bold text-charcoal">$2.99</span>
-                      <span className="text-[16px] line-through text-muted font-normal">$9.99</span>
-                      <span className="text-[14px] text-medium">/ month</span>
-                    </div>
-                    <div className="text-[12px] font-bold text-green-600 dark:text-green-400 mt-1">
-                      <span>Billed securely via Apple App Store • Cancel anytime</span>
-                    </div>
+                {/* Pro Plan Price Display — Unified $2.99/mo ($9.99 regular) across Web, iOS & Android */}
+                <div className="flex flex-col mt-4 mb-4">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-[10.5px] font-bold text-amber-900 bg-amber-100 border border-amber-300/60 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                      {getPlatform() === 'android'
+                        ? '🎉 70% OFF Intro Offer (First 3 Months)'
+                        : '🎉 70% OFF Intro Offer (First 12 Months)'}
+                    </span>
                   </div>
-                ) : getPlatform() === 'android' ? (
-                  <div className="flex flex-col mt-4 mb-4">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[10.5px] font-bold text-amber-900 bg-amber-100 border border-amber-300/60 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-                        🎉 70% OFF Intro Offer (First 3 Months)
-                      </span>
-                    </div>
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-[40px] font-serif font-bold text-charcoal">$2.99</span>
-                      <span className="text-[16px] line-through text-muted font-normal">$9.99</span>
-                      <span className="text-[14px] text-medium">/ month</span>
-                    </div>
-                    <div className="text-[12px] font-bold text-green-600 dark:text-green-400 mt-1">
-                      <span>Billed securely via Google Play • Cancel anytime</span>
-                    </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-[40px] font-serif font-bold text-charcoal">$2.99</span>
+                    <span className="text-[16px] line-through text-muted font-normal">$9.99</span>
+                    <span className="text-[14px] text-medium">/ month</span>
                   </div>
-                ) : (
-                  <div className="flex flex-col mt-4 mb-4">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[10.5px] font-bold text-amber-900 bg-amber-100 border border-amber-300/60 px-2 py-0.5 rounded-full uppercase tracking-wider">
-                        🎉 50% OFF Initial 3 Months
-                      </span>
-                    </div>
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-[40px] font-serif font-bold text-charcoal">₹{premiumPricing.finalTotal}</span>
-                      <span className="text-[16px] line-through text-muted font-normal">₹{premiumPricing.originalTotal}</span>
-                      <span className="text-[14px] text-medium">/ {premiumMonths} {premiumMonths === 1 ? 'month' : 'months'}</span>
-                    </div>
-                    <div className="text-[12px] font-bold text-green-600 dark:text-green-400 mt-1 flex items-center gap-1">
-                      <span>🏷️ You save ₹{premiumPricing.totalSavings} (Regular ₹999/month)</span>
-                    </div>
-                    {premiumPricing.durationDiscount > 0 && (
-                      <div className="text-[12px] font-semibold text-sage-dark mt-0.5">
-                        Includes extra ₹{premiumPricing.durationDiscount} multi-month discount
-                      </div>
-                    )}
+                  <div className="text-[12px] font-bold text-green-600 dark:text-green-400 mt-1">
+                    <span>
+                      {getPlatform() === 'ios'
+                        ? 'Billed securely via Apple App Store • Cancel anytime'
+                        : getPlatform() === 'android'
+                          ? 'Billed securely via Google Play • Cancel anytime'
+                          : 'Billed securely via Apple App Store & Google Play • Cancel anytime'}
+                    </span>
                   </div>
-                )}
-
-                {/* Pro Plan Slider (hidden on native iOS & Android) */}
-                {getPlatform() !== 'ios' && getPlatform() !== 'android' && (
-                  <div className="my-6">
-                    <div className="flex justify-between items-center mb-2">
-                      <label className="text-[12px] font-bold text-sage uppercase tracking-wider">Duration</label>
-                      <span className="text-[13px] font-semibold bg-sage-pale text-sage px-2.5 py-0.5 rounded-full border border-sage/20">
-                        {premiumMonths} {premiumMonths === 1 ? 'Month' : 'Months'}
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={1}
-                      max={12}
-                      value={premiumMonths}
-                      onChange={(e) => setPremiumMonths(Number(e.target.value))}
-                      aria-label="Select pro plan duration"
-                      className="w-full h-2 rounded-full appearance-none cursor-pointer bg-cream accent-sage [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-sage [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:cursor-grab"
-                      style={{ background: `linear-gradient(to right, rgb(138,182,163) 0%, rgb(138,182,163) ${((premiumMonths - 1) / 11) * 100}%, var(--color-cream, #fdfbf7) ${((premiumMonths - 1) / 11) * 100}%, var(--color-cream, #fdfbf7) 100%)` }}
-                    />
-                    <div className="flex justify-between mt-1 text-[10px] text-medium font-bold">
-                      <span>1m</span>
-                      <span>3m</span>
-                      <span>6m</span>
-                      <span>9m</span>
-                      <span>12m</span>
-                    </div>
-                    <p className="mt-2 text-[11px] text-medium">
-                      Extra savings: ₹50 off for 3 months, ₹100 for 6 months, ₹150 for 9 months.
-                    </p>
-                  </div>
-                )}
+                </div>
 
                 <p className="text-[14px] text-medium mb-6 leading-relaxed">Full access to 24/7 AI maternal wellness companions, meal nutrition insights &amp; printable pregnancy summaries.</p>
                 <div className="h-px bg-border mb-6" />

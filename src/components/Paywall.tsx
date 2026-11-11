@@ -547,91 +547,32 @@ export const Paywall: React.FC<PaywallProps> = ({ children, featureName }) => {
         </div>
       </div>
 
-      {/* Pricing & Duration Selection Card */}
+      {/* Pricing Card — Unified $2.99/mo ($9.99 regular) across Web, iOS & Android */}
       <div className="bg-white border border-border/80 rounded-2xl shadow-2xs p-5 sm:p-6 space-y-5">
-        <div>
-          <div className="flex items-center justify-between mb-1">
-            <h3 className="font-serif text-[18px] text-charcoal font-medium">Choose Duration</h3>
-            <span className="text-[11.5px] text-muted">No auto-renewals</span>
-          </div>
-          <p className="text-[12px] text-medium">Select the timeframe that matches your gestational trimester.</p>
-        </div>
-
-        {/* 3 Duration Cards */}
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          {durationOptions.map((opt) => {
-            const isSelected = selectedMonths === opt.months;
-            return (
-              <button
-                key={opt.months}
-                type="button"
-                onClick={() => handleSelectMonths(opt.months)}
-                className={`relative flex flex-col items-center text-center p-3 sm:p-3.5 rounded-xl border transition-all cursor-pointer ${
-                  isSelected
-                    ? isPremiumFeature
-                      ? 'bg-amber-50/60 border-amber-400 ring-2 ring-amber-400/20 shadow-2xs'
-                      : 'bg-tulsi-light/60 border-sage ring-2 ring-sage/20 shadow-2xs'
-                    : 'bg-cream/30 border-border/80 hover:bg-cream/60'
-                }`}
-              >
-                {opt.tag && (
-                  <span className={`absolute -top-2.5 px-2 py-0.5 rounded-full text-[9.5px] font-bold uppercase tracking-wider text-white shadow-2xs whitespace-nowrap ${
-                    isPremiumFeature ? 'bg-amber-600' : 'bg-sage'
-                  }`}>
-                    {opt.tag}
-                  </span>
-                )}
-
-                <span className={`text-[13px] font-semibold block leading-tight ${
-                  isSelected ? 'text-charcoal' : 'text-charcoal/80'
-                }`}>
-                  {opt.title}
-                </span>
-
-                <span className={`text-[11.5px] font-medium mt-1 block ${
-                  isSelected ? 'text-sage-dark' : 'text-medium'
-                }`}>
-                  {opt.subtitle}
-                </span>
-
-                {opt.badge && (
-                  <span className={`text-[10px] mt-1.5 font-semibold px-1.5 py-0.2 rounded ${
-                    isSelected 
-                      ? 'bg-white text-sage-dark border border-sage/20' 
-                      : 'bg-border/60 text-medium'
-                  }`}>
-                    {opt.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Total Price Display */}
-        <div className="bg-cream/40 rounded-xl p-4 border border-border/70 flex items-center justify-between">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-[10px] font-bold text-amber-900 bg-amber-100/90 border border-amber-300 px-2 py-0.5 rounded-full uppercase tracking-wider">
-                🎉 50% OFF Initial Offer
-              </span>
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="font-serif text-[28px] font-bold text-charcoal">
-                ₹{finalTotalPrice}
-              </span>
-              <span className="text-[14px] line-through text-muted font-normal">
-                ₹{originalTotalPrice}
-              </span>
-            </div>
-            <span className="text-[12px] text-medium block">
-              {selectedMonths} {selectedMonths === 1 ? 'Month' : 'Months'} full access ({`₹${perMonthPrice}/mo`}) • Regular ₹999/mo
+        <div className="bg-gradient-to-br from-amber-50/70 via-cream/40 to-white rounded-2xl p-4 sm:p-5 border-2 border-amber-400/60 shadow-2xs">
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <span className="text-[10.5px] font-bold uppercase tracking-wider text-amber-900 bg-amber-100/90 px-2.5 py-0.5 rounded-full border border-amber-300/60">
+              🎉 70% OFF Intro Offer
+            </span>
+            <span className="text-[11px] font-bold text-white bg-neutral-900 px-2.5 py-0.5 rounded-full">
+              Save 70%
             </span>
           </div>
 
-          <span className="text-[11.5px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-            Save ₹{discountAmount}
-          </span>
+          <div className="flex items-baseline gap-2 mt-1">
+            <span className="font-serif text-[32px] font-bold text-charcoal leading-none">
+              $2.99
+            </span>
+            <span className="text-[16px] line-through text-muted font-normal">
+              $9.99
+            </span>
+            <span className="text-[14px] text-medium font-medium">
+              / month
+            </span>
+          </div>
+          <p className="text-[12px] text-medium mt-1.5">
+            Billed securely via Apple App Store or Google Play • Cancel anytime
+          </p>
         </div>
 
         {/* Primary Upgrade CTA Button */}
@@ -650,7 +591,7 @@ export const Paywall: React.FC<PaywallProps> = ({ children, featureName }) => {
           ) : (
             <LockOpen className="w-4.5 h-4.5" />
           )}
-          <span>Unlock Pro Plan</span>
+          <span>Subscribe for $2.99 / month</span>
         </button>
 
         {/* Demo / Tester VIP Pass Card */}
@@ -673,7 +614,7 @@ export const Paywall: React.FC<PaywallProps> = ({ children, featureName }) => {
         </div>
 
         <p className="text-[11px] text-light text-center">
-          One-time payment • No auto-debit renewals • 100% private, on-device encrypted storage
+          Renews monthly • Cancel anytime in Apple ID or Google Play Subscriptions • 100% private, on-device encrypted storage
         </p>
 
         <CrossPlatformUpgradeModal
