@@ -719,3 +719,73 @@ Rules:
     warnings: Array.isArray(parsed.warnings) ? parsed.warnings : []
   };
 }
+
+/**
+ * Vision OCR for Packaged Barcodes (EAN-13, EAN-8, UPC-A, UPC-E)
+ * Reads printed barcode digits or decodes blurred/glare/curved barcodes when 1D laser scan cannot lock on.
+ */
+export async function callGeminiBarcodeReader(params: {
+  base64Data: string;
+  mimeType?: string;
+}): Promise<{ barcode: string | null; productNameHint?: string }> {
+  const { base64Data, mimeType = 'image/jpeg' } = params;
+
+  const prompt = `Look closely at this packaged product image or camera frame.
+Extract the numeric barcode digits printed below or near the vertical barcode lines (such as a 13-digit EAN-13 like "4311501742419" or "5997523324315", a 12-digit UPC-A, or an 8-digit EAN-8).
+Ignore spaces or hyphens between digits and concatenate them into a single continuous string of digits (8 to 14 digits long).
+Also extract any visible product name or brand text if shown on the package.
+
+Return ONLY a valid JSON object:
+{
+  "barcode": "4311501742419",
+  "productNameHint": "Brand or Product Name if visible, else empty string"
+}
+If no barcode digits (8-14 digits) are visible in the image, set "barcode": null.`;
+
+  const payload = {
+    contents: [
+      {
+        role: 'user',
+        parts: [
+          {
+            inlineData: {
+              mimeType: mimeType.startsWith('image/') ? mimeType : 'image/jpeg',
+              data: base64Data
+            }
+          },
+          {
+            text: prompt
+          }
+        ]
+      }
+    ],
+    generationConfig: {
+      temperature: 0.0,
+      maxOutputTokens: 256,
+      responseMimeType: 'application/json'
+    }
+  };
+
+  const data = await postToGemini(payload);
+  const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+  if (!rawText) {
+    return { barcode: null };
+  }
+
+  const parsed = safeParseGeminiJson(rawText);
+  const rawDigits = typeof parsed?.barcode === 'string'
+    ? parsed.barcode.replace(/\D/g, '')
+    : (typeof parsed?.barcode === 'number' ? String(parsed.barcode) : '');
+
+  if (rawDigits.length >= 8 && rawDigits.length <= 14) {
+    return {
+      barcode: rawDigits,
+      productNameHint: typeof parsed?.productNameHint === 'string' ? parsed.productNameHint.trim() : undefined
+    };
+  }
+
+  return {
+    barcode: null,
+    productNameHint: typeof parsed?.productNameHint === 'string' ? parsed.productNameHint.trim() : undefined
+  };
+}

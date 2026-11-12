@@ -42,8 +42,56 @@ import { functions } from '../../firebase';
 import { AiConsentPrompt, isAiConsentBlocked } from '../AiConsentPrompt';
 import { compressImage } from '../../utils/imageCompression';
 import { triggerHaptic } from '../../utils/nativeBridge';
-import { isGeminiSupported, callGeminiVisionFood, callGeminiTextNutrition, isPCPNDTGenderQuery } from '../../utils/geminiClient';
+import { isGeminiSupported, callGeminiVisionFood, callGeminiTextNutrition, callGeminiBarcodeReader, isPCPNDTGenderQuery } from '../../utils/geminiClient';
 import { checkAndIncrementFairUse } from '../../utils/fairUseLimiter';
+import { BarcodeDetector as PolyfillBarcodeDetector, setZXingModuleOverrides } from 'barcode-detector/ponyfill';
+import {
+  BrowserMultiFormatReader,
+  BarcodeFormat,
+  DecodeHintType,
+  HTMLCanvasElementLuminanceSource,
+  BinaryBitmap,
+  HybridBinarizer
+} from '@zxing/library';
+
+// Configure ZXing C++ WASM to load locally from /zxing_reader.wasm (instant, offline-capable, iOS WKWebView safe)
+setZXingModuleOverrides({
+  locateFile: (path: string, prefix: string) => {
+    if (path.endsWith('.wasm')) {
+      return '/zxing_reader.wasm';
+    }
+    return prefix + path;
+  }
+});
+
+let sharedPolyfillDetector: PolyfillBarcodeDetector | null = null;
+function getPolyfillBarcodeDetector(): PolyfillBarcodeDetector {
+  if (!sharedPolyfillDetector) {
+    sharedPolyfillDetector = new PolyfillBarcodeDetector({
+      formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code']
+    });
+  }
+  return sharedPolyfillDetector;
+}
+
+let sharedZXingReader: BrowserMultiFormatReader | null = null;
+function getZXingReader(): BrowserMultiFormatReader {
+  if (!sharedZXingReader) {
+    const hints = new Map();
+    hints.set(DecodeHintType.POSSIBLE_FORMATS, [
+      BarcodeFormat.EAN_13,
+      BarcodeFormat.EAN_8,
+      BarcodeFormat.UPC_A,
+      BarcodeFormat.UPC_E,
+      BarcodeFormat.CODE_128,
+      BarcodeFormat.CODE_39,
+      BarcodeFormat.ITF
+    ]);
+    hints.set(DecodeHintType.TRY_HARDER, true);
+    sharedZXingReader = new BrowserMultiFormatReader(hints);
+  }
+  return sharedZXingReader;
+}
 
 interface Macronutrients {
   calories: number;
@@ -115,10 +163,14 @@ export const FoodScanner: React.FC = () => {
   const [isBarcodeCameraActive, setIsBarcodeCameraActive] = useState(false);
   const [barcodeCameraError, setBarcodeCameraError] = useState<string | null>(null);
   const [isTorchOn, setIsTorchOn] = useState(false);
+  const [barcodeScanStatus, setBarcodeScanStatus] = useState<string>('Align packaged barcode inside frame');
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const barcodeScanIntervalRef = useRef<any>(null);
   const barcodePhotoInputRef = useRef<HTMLInputElement>(null);
+  const isScanningFrameRef = useRef<boolean>(false);
+  const isAiReadingFrameRef = useRef<boolean>(false);
+  const scanFrameCountRef = useRef<number>(0);
 
   // Selected scan log for modal details
   const [selectedScanLog, setSelectedScanLog] = useState<FoodScanLog | null>(null);
@@ -285,51 +337,176 @@ export const FoodScanner: React.FC = () => {
     }
   };
 
-  // Helper: detect barcode from video, canvas, or image bitmap using standard BarcodeDetector
+  // Helper: detect barcode from video, canvas, or image bitmap using 4-Engine Hybrid Scanner
+  // (1: Native BarcodeDetector, 2: ZXing C++ WASM Ponyfill, 3: ZXing-JS MultiFormatReader, 4: Center Reticle Crop)
   const scanSourceForBarcode = async (
     source: HTMLVideoElement | HTMLImageElement | ImageBitmap | HTMLCanvasElement
   ): Promise<string | null> => {
-    // 1. Native BarcodeDetector (supported in Android WebView Chrome 88+)
+    const getSourceDims = () => {
+      const w = ('videoWidth' in source && (source as any).videoWidth)
+        ? (source as any).videoWidth
+        : (('width' in source && (source as any).width) ? (source as any).width : 640);
+      const h = ('videoHeight' in source && (source as any).videoHeight)
+        ? (source as any).videoHeight
+        : (('height' in source && (source as any).height) ? (source as any).height : 480);
+      return { width: w, height: h };
+    };
+
+    const normalizeCode = (val?: string | null): string | null => {
+      if (!val) return null;
+      const trimmed = val.trim();
+      if (trimmed.length >= 6) return trimmed;
+      return null;
+    };
+
+    // Engine 1: Native BarcodeDetector (Android Chrome / Desktop Chrome / Safari 18+)
     if (typeof (window as any).BarcodeDetector !== 'undefined') {
       try {
-        const barcodeDetector = new (window as any).BarcodeDetector({
+        const nativeDetector = new (window as any).BarcodeDetector({
           formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code']
         });
-        const detected = await barcodeDetector.detect(source);
-        if (detected && detected.length > 0 && detected[0].rawValue) {
-          const raw = detected[0].rawValue.trim();
-          if (raw.length >= 4) {
-            return raw;
-          }
+        const detected = await nativeDetector.detect(source);
+        if (detected && detected.length > 0) {
+          const hit = normalizeCode(detected[0].rawValue);
+          if (hit) return hit;
         }
       } catch (_) {}
     }
 
-    // 2. Offscreen canvas fallback
+    // Draw full frame + centered reticle crop onto canvases for WASM & ZXing-JS engines
     try {
-      const canvas = document.createElement('canvas');
-      const width = ('videoWidth' in source && (source as any).videoWidth) ? (source as any).videoWidth : (('width' in source && (source as any).width) ? (source as any).width : 640);
-      const height = ('videoHeight' in source && (source as any).videoHeight) ? (source as any).videoHeight : (('height' in source && (source as any).height) ? (source as any).height : 480);
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.drawImage(source as any, 0, 0, width, height);
-        if (typeof (window as any).BarcodeDetector !== 'undefined') {
+      const { width, height } = getSourceDims();
+      if (width <= 0 || height <= 0) return null;
+
+      // Full frame canvas (capped at 1280px max width for fast WASM execution)
+      const scale = width > 1280 ? 1280 / width : 1;
+      const fullCanvas = document.createElement('canvas');
+      fullCanvas.width = Math.round(width * scale);
+      fullCanvas.height = Math.round(height * scale);
+      const fullCtx = fullCanvas.getContext('2d', { willReadFrequently: true });
+      if (!fullCtx) return null;
+      fullCtx.drawImage(source as any, 0, 0, fullCanvas.width, fullCanvas.height);
+
+      // Center reticle crop canvas (middle 80% width × 55% height, boosted contrast for glare/wrinkles)
+      const cropX = Math.round(width * 0.1);
+      const cropY = Math.round(height * 0.22);
+      const cropW = Math.round(width * 0.8);
+      const cropH = Math.round(height * 0.56);
+      const cropCanvas = document.createElement('canvas');
+      cropCanvas.width = Math.max(320, Math.min(960, cropW));
+      cropCanvas.height = Math.max(180, Math.min(540, cropH));
+      const cropCtx = cropCanvas.getContext('2d', { willReadFrequently: true });
+      if (cropCtx) {
+        cropCtx.filter = 'contrast(1.35) saturate(0)';
+        cropCtx.drawImage(
+          source as any,
+          cropX,
+          cropY,
+          cropW,
+          cropH,
+          0,
+          0,
+          cropCanvas.width,
+          cropCanvas.height
+        );
+      }
+
+      const candidateCanvases = cropCtx ? [cropCanvas, fullCanvas] : [fullCanvas];
+
+      // Engine 2: ZXing C++ WebAssembly Ponyfill (Works on 100% of iOS WKWebView & Safari)
+      try {
+        const wasmDetector = getPolyfillBarcodeDetector();
+        for (const c of candidateCanvases) {
+          const detected = await wasmDetector.detect(c);
+          if (detected && detected.length > 0) {
+            const hit = normalizeCode(detected[0].rawValue);
+            if (hit) return hit;
+          }
+        }
+      } catch (_) {}
+
+      // Engine 3: Pure JS @zxing/library MultiFormatReader with HybridBinarizer
+      try {
+        const zxingReader = getZXingReader();
+        for (const c of candidateCanvases) {
           try {
-            const barcodeDetector = new (window as any).BarcodeDetector({
-              formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39']
-            });
-            const detected = await barcodeDetector.detect(canvas);
-            if (detected && detected.length > 0 && detected[0].rawValue) {
-              return detected[0].rawValue.trim();
-            }
+            const luminanceSource = new HTMLCanvasElementLuminanceSource(c);
+            const binaryBitmap = new BinaryBitmap(new HybridBinarizer(luminanceSource));
+            const res = zxingReader.decodeBitmap(binaryBitmap);
+            const hit = normalizeCode(res?.getText?.());
+            if (hit) return hit;
           } catch (_) {}
         }
-      }
+      } catch (_) {}
     } catch (_) {}
 
     return null;
+  };
+
+  // Capture current video frame and use Gemini Vision AI to read barcode digits or package label
+  const captureBarcodeFrameWithAI = async (silent: boolean = false): Promise<boolean> => {
+    if (!videoRef.current || videoRef.current.readyState < 2 || isAiReadingFrameRef.current) {
+      return false;
+    }
+
+    isAiReadingFrameRef.current = true;
+    if (!silent) {
+      setBarcodeScanStatus('AI reading barcode digits & label...');
+      triggerHaptic('light');
+    }
+
+    try {
+      const video = videoRef.current;
+      const vw = video.videoWidth || 1280;
+      const vh = video.videoHeight || 720;
+
+      const canvas = document.createElement('canvas');
+      const targetW = Math.min(1024, vw);
+      const targetH = Math.round((vh / vw) * targetW);
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return false;
+      ctx.drawImage(video, 0, 0, targetW, targetH);
+
+      // 1. Try local optical decode on the high-res snapshot first
+      const opticalCode = await scanSourceForBarcode(canvas);
+      if (opticalCode) {
+        triggerHaptic('success');
+        setBarcodeInput(opticalCode);
+        stopBarcodeCamera();
+        handleBarcodeLookup(opticalCode, undefined, canvas.toDataURL('image/jpeg', 0.8));
+        return true;
+      }
+
+      // 2. Ask Gemini Vision OCR to read the printed digits / package name
+      if (isGeminiSupported()) {
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        const base64Data = dataUrl.split(',')[1];
+        const aiRead = await callGeminiBarcodeReader({ base64Data, mimeType: 'image/jpeg' });
+        if (aiRead.barcode) {
+          triggerHaptic('success');
+          setBarcodeInput(aiRead.barcode);
+          stopBarcodeCamera();
+          handleBarcodeLookup(aiRead.barcode, aiRead.productNameHint, dataUrl);
+          return true;
+        } else if (!silent && aiRead.productNameHint) {
+          // Even if barcode digits were obscured, we identified the packaged product!
+          triggerHaptic('success');
+          stopBarcodeCamera();
+          calculateDishNutrition(aiRead.productNameHint);
+          return true;
+        }
+      }
+    } catch (e) {
+      console.warn('AI frame barcode assist warning:', e);
+    } finally {
+      isAiReadingFrameRef.current = false;
+      if (!silent && isBarcodeCameraActive) {
+        setBarcodeScanStatus('Align packaged barcode inside frame');
+      }
+    }
+    return false;
   };
 
   const stopBarcodeCamera = () => {
@@ -344,12 +521,18 @@ export const FoodScanner: React.FC = () => {
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
+    isScanningFrameRef.current = false;
+    isAiReadingFrameRef.current = false;
+    scanFrameCountRef.current = 0;
     setIsBarcodeCameraActive(false);
     setIsTorchOn(false);
+    setBarcodeScanStatus('Align packaged barcode inside frame');
   };
 
   const startBarcodeCamera = async () => {
     setBarcodeCameraError(null);
+    setError(null);
+    setBarcodeScanStatus('Align packaged barcode inside frame');
     triggerHaptic('light');
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -362,11 +545,20 @@ export const FoodScanner: React.FC = () => {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: { ideal: 'environment' },
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
         }
       });
       streamRef.current = stream;
+
+      // Enable continuous autofocus on iOS/Android camera track if supported
+      try {
+        const videoTrack = stream.getVideoTracks()[0];
+        const caps = (videoTrack?.getCapabilities?.()) as any;
+        if (caps?.focusMode && Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
+          await (videoTrack.applyConstraints as any)({ advanced: [{ focusMode: 'continuous' }] });
+        }
+      } catch (_) {}
 
       setTimeout(async () => {
         if (videoRef.current) {
@@ -390,9 +582,13 @@ export const FoodScanner: React.FC = () => {
     if (barcodeScanIntervalRef.current) {
       clearInterval(barcodeScanIntervalRef.current);
     }
+    scanFrameCountRef.current = 0;
 
     barcodeScanIntervalRef.current = setInterval(async () => {
-      if (!videoRef.current || videoRef.current.readyState < 2) return;
+      if (!videoRef.current || videoRef.current.readyState < 2 || isScanningFrameRef.current) return;
+      isScanningFrameRef.current = true;
+      scanFrameCountRef.current += 1;
+
       try {
         const detectedCode = await scanSourceForBarcode(videoRef.current);
         if (detectedCode) {
@@ -400,8 +596,23 @@ export const FoodScanner: React.FC = () => {
           setBarcodeInput(detectedCode);
           stopBarcodeCamera();
           handleBarcodeLookup(detectedCode);
+          return;
         }
-      } catch (_) {}
+
+        // Every ~2.5 seconds (10 ticks of 250ms), if optical 1D laser hasn't locked onto a wrinkled/glossy label,
+        // silently run Gemini Vision OCR on the current video frame to read the printed barcode digits!
+        if (scanFrameCountRef.current % 10 === 0 && !isAiReadingFrameRef.current) {
+          setBarcodeScanStatus('AI enhancing barcode focus...');
+          captureBarcodeFrameWithAI(true).finally(() => {
+            if (streamRef.current) {
+              setBarcodeScanStatus('Align packaged barcode inside frame');
+            }
+          });
+        }
+      } catch (_) {
+      } finally {
+        isScanningFrameRef.current = false;
+      }
     }, 250);
   };
 
@@ -433,15 +644,49 @@ export const FoodScanner: React.FC = () => {
     triggerHaptic('light');
 
     try {
-      const bitmap = await createImageBitmap(file);
-      const detectedCode = await scanSourceForBarcode(bitmap);
-      if (detectedCode) {
-        triggerHaptic('success');
-        setBarcodeInput(detectedCode);
-        handleBarcodeLookup(detectedCode);
-      } else {
-        setError("Could not clearly detect a barcode in that photo. Please position the barcode in bright light, or enter the digits manually below.");
+      // 1. Try optical 4-Engine Barcode Detection first
+      try {
+        const bitmap = await createImageBitmap(file);
+        const detectedCode = await scanSourceForBarcode(bitmap);
+        if (detectedCode) {
+          triggerHaptic('success');
+          setBarcodeInput(detectedCode);
+          await handleBarcodeLookup(detectedCode);
+          return;
+        }
+      } catch (bmpErr) {
+        console.warn("Bitmap optical scan fallback to AI OCR:", bmpErr);
       }
+
+      // 2. Fallback to Gemini Vision Barcode & Label Reader (handles glare, wrinkles, curved bags, or HEIC photos)
+      const compressed = await compressImage(file, 1024, 0.82);
+      const base64Data = compressed.dataUrl.split(',')[1];
+      const mimeType = compressed.file.type || 'image/jpeg';
+
+      if (isGeminiSupported()) {
+        const aiRead = await callGeminiBarcodeReader({ base64Data, mimeType });
+        if (aiRead.barcode) {
+          triggerHaptic('success');
+          setBarcodeInput(aiRead.barcode);
+          await handleBarcodeLookup(aiRead.barcode, aiRead.productNameHint, compressed.dataUrl);
+          return;
+        }
+
+        // 3. Even if no barcode numbers were visible, analyze the food package photo directly with Gemini Vision!
+        const visionResult = await callGeminiVisionFood({
+          base64Data,
+          mimeType,
+          dishHint: aiRead.productNameHint || undefined
+        });
+        if (visionResult && visionResult.isFood !== false) {
+          triggerHaptic('success');
+          setImagePreview(compressed.dataUrl);
+          setResult({ ...visionResult, sourceType: 'barcode' } as ScanResult);
+          return;
+        }
+      }
+
+      setError("Could not clearly detect a barcode in that photo. Please position the barcode in bright light, or enter the digits manually below.");
     } catch (err: any) {
       console.error("Barcode photo detection error:", err);
       setError("Unable to process barcode image. Please type the numbers below.");
@@ -505,10 +750,14 @@ export const FoodScanner: React.FC = () => {
     }
   }, [activeTab]);
 
-  // Packaged food barcode lookup
-  const handleBarcodeLookup = async (codeToQuery?: string) => {
-    const code = (codeToQuery || barcodeInput).trim();
-    if (!code) {
+  // Packaged food barcode lookup (OpenFoodFacts Global + India DB + Gemini AI Maternal Fallback)
+  const handleBarcodeLookup = async (
+    codeToQuery?: string,
+    productNameHint?: string,
+    capturedPreviewUrl?: string
+  ) => {
+    const rawCode = (codeToQuery || barcodeInput).trim().replace(/\s+/g, '');
+    if (!rawCode) {
       setError("Please enter or scan a valid barcode number.");
       return;
     }
@@ -518,23 +767,56 @@ export const FoodScanner: React.FC = () => {
     setResult(null);
 
     try {
-      const response = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json`, {
-        signal: AbortSignal.timeout(8000)
-      });
-      if (!response.ok) {
-        throw new Error(`Database server responded with status: ${response.status}`);
-      }
-      const data = await response.json();
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
+      let data: any = null;
 
-      if (data.status !== 1 || !data.product) {
-        throw new Error(`Barcode "${code}" not found in packaged database. You can describe it in the text log or snap a photo.`);
+      try {
+        const response = await fetch(
+          `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(rawCode)}.json`,
+          { signal: controller.signal }
+        );
+        if (response.ok) {
+          data = await response.json();
+        }
+      } finally {
+        clearTimeout(timeoutId);
+      }
+
+      if (!data || data.status !== 1 || !data.product) {
+        // Fallback: if OpenFoodFacts doesn't have this regional barcode yet, use Gemini AI nutrition
+        if (isGeminiSupported()) {
+          const fallbackQuery = productNameHint
+            ? `Packaged food product "${productNameHint}" (Barcode ${rawCode})`
+            : `Packaged food or grocery product with barcode ${rawCode}`;
+          const aiFallback = await callGeminiTextNutrition(fallbackQuery);
+          if (aiFallback && aiFallback.isFood !== false) {
+            if (capturedPreviewUrl) {
+              setImagePreview(capturedPreviewUrl);
+            }
+            setResult({
+              ...aiFallback,
+              dishName: productNameHint || aiFallback.dishName || `Packaged Product (${rawCode})`,
+              sourceType: 'barcode'
+            } as ScanResult);
+            return;
+          }
+        }
+        throw new Error(`Barcode "${rawCode}" not found in packaged database. You can describe it in the text log or snap a photo.`);
       }
 
       const p = data.product;
       const nutriments = p.nutriments || {};
-      const productName = p.product_name || p.product_name_en || 'Packaged Food Product';
+      const productName =
+        p.product_name ||
+        p.product_name_en ||
+        p.product_name_de ||
+        p.product_name_fr ||
+        p.generic_name ||
+        productNameHint ||
+        (p.brands ? `${p.brands.split(',')[0].trim()} (${ p.categories ? p.categories.split(',')[0].trim() : 'Packaged Food' })` : 'Packaged Food Product');
       const brand = p.brands || 'Packaged Brand';
-      const ingredientsText = (p.ingredients_text || '').toLowerCase();
+      const ingredientsText = (p.ingredients_text || p.ingredients_text_en || p.ingredients_text_de || '').toLowerCase();
 
       // Clinical pregnancy safety heuristic on ingredients and nutriments
       let isSafe = true;
@@ -542,7 +824,7 @@ export const FoodScanner: React.FC = () => {
       let warnings: string[] = [];
 
       // 1. Raw milk / unpasteurized check
-      if (ingredientsText.includes('raw milk') || ingredientsText.includes('unpasteurised') || ingredientsText.includes('unpasteurized')) {
+      if (ingredientsText.includes('raw milk') || ingredientsText.includes('unpasteurised') || ingredientsText.includes('unpasteurized') || ingredientsText.includes('rohmilch')) {
         isSafe = false;
         level = 'AVOID';
         warnings.push('Contains unpasteurized dairy — high risk of Listeria monocytogenes infection.');
@@ -569,7 +851,7 @@ export const FoodScanner: React.FC = () => {
       }
 
       // 5. Caffeine check
-      if (ingredientsText.includes('caffeine') || ingredientsText.includes('coffee') || ingredientsText.includes('energy blend')) {
+      if (ingredientsText.includes('caffeine') || ingredientsText.includes('coffee') || ingredientsText.includes('energy blend') || ingredientsText.includes('koffein')) {
         level = level === 'AVOID' ? 'AVOID' : 'CAUTION';
         warnings.push('Contains caffeine. Keep total daily maternal caffeine intake below 200mg.');
       }
@@ -581,7 +863,13 @@ export const FoodScanner: React.FC = () => {
         dishName: productName,
         brandName: brand,
         servingDescription: p.serving_size || '100g standard serving',
-        identifiedItems: p.ingredients_tags?.map((t: string) => t.replace('en:', '').replace(/-/g, ' ')) || [productName],
+        identifiedItems:
+          (p.ingredients_tags && p.ingredients_tags.length > 0
+            ? p.ingredients_tags.slice(0, 8).map((t: string) => t.replace(/^[a-z]{2}:/, '').replace(/-/g, ' '))
+            : null) ||
+          (p.categories_tags && p.categories_tags.length > 0
+            ? p.categories_tags.slice(0, 5).map((t: string) => t.replace(/^[a-z]{2}:/, '').replace(/-/g, ' '))
+            : [productName]),
         macronutrients: {
           calories: calories100g || 220,
           protein_g: Math.round((nutriments.proteins_100g || 3) * 10) / 10,
@@ -597,19 +885,21 @@ export const FoodScanner: React.FC = () => {
         safetyLevel: level,
         isSafeForPregnancy: isSafe,
         hazardWarning: warnings.length > 0 ? warnings.join(' • ') : 'Verified packaged product. No high-risk pregnancy contaminants detected.',
-        clinicalRationale: `Manufacturer nutritional panel and ingredient safety verified for barcode ${code}.`,
+        clinicalRationale: `Manufacturer nutritional panel and ingredient safety verified for barcode ${rawCode}.`,
         trimesterAdvice: 'Review label for individual allergies and consume within balanced daily energy goals.',
         sourceType: 'barcode'
       };
 
       if (p.image_url || p.image_front_url) {
         setImagePreview(p.image_url || p.image_front_url);
+      } else if (capturedPreviewUrl) {
+        setImagePreview(capturedPreviewUrl);
       }
 
       setResult(barcodeResult);
     } catch (err: any) {
       console.error("Barcode lookup error:", err);
-      setError(err?.message || `Barcode "${code}" could not be retrieved. You can describe your meal or snap a photo for AI analysis.`);
+      setError(err?.message || `Barcode "${rawCode}" could not be retrieved. You can describe your meal or snap a photo for AI analysis.`);
     } finally {
       setIsSearchingBarcode(false);
     }
@@ -1076,18 +1366,26 @@ export const FoodScanner: React.FC = () => {
                     className="w-full h-full object-cover"
                   />
                   
-                  {/* Viewfinder Reticle with Laser Scan Line */}
-                  <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center p-6">
-                    <div className="relative w-64 h-36 sm:w-72 sm:h-40 border-2 border-dashed border-sage-light/80 rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.5)] flex items-center justify-center">
+                  {/* Viewfinder Reticle with Laser Scan Line & Instant Capture CTA */}
+                  <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center p-5">
+                    <div className="relative w-64 h-34 sm:w-72 sm:h-40 border-2 border-dashed border-sage-light/80 rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.5)] flex items-center justify-center">
                       <div className="absolute -top-1 -left-1 w-5 h-5 border-t-3 border-l-3 border-sage" />
                       <div className="absolute -top-1 -right-1 w-5 h-5 border-t-3 border-r-3 border-sage" />
                       <div className="absolute -bottom-1 -left-1 w-5 h-5 border-b-3 border-l-3 border-sage" />
                       <div className="absolute -bottom-1 -right-1 w-5 h-5 border-b-3 border-r-3 border-sage" />
                       <div className="absolute left-2 right-2 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent animate-pulse shadow-[0_0_8px_#34d399]" />
                     </div>
-                    <span className="text-white text-[11.5px] font-semibold mt-3 tracking-wide bg-black/60 px-3 py-1 rounded-full backdrop-blur-xs">
-                      Align packaged barcode inside frame
+                    <span className="text-white text-[11.5px] font-semibold mt-2.5 tracking-wide bg-black/65 px-3 py-1 rounded-full backdrop-blur-xs">
+                      {barcodeScanStatus}
                     </span>
+                    <button
+                      type="button"
+                      onClick={() => captureBarcodeFrameWithAI(false)}
+                      className="pointer-events-auto mt-2.5 px-4 py-1.5 rounded-full bg-sage hover:bg-sage-dark text-white text-[12px] font-bold shadow-md flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer border border-white/25"
+                    >
+                      <Sparkles size={13} />
+                      <span>Snap &amp; Read Barcode Now</span>
+                    </button>
                   </div>
 
                   {/* Viewfinder Controls */}
