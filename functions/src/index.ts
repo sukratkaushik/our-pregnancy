@@ -2,7 +2,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { defineSecret } from "firebase-functions/params";
 import * as admin from "firebase-admin";
 import crypto from "crypto";
-import nodemailer from "nodemailer";
+import nodemailer, { SendMailOptions } from "nodemailer";
 import {
   renderWelcomeEmailHtml,
   WELCOME_EMAIL_SUBJECT,
@@ -770,7 +770,7 @@ function createSmtpTransporter(userVal: string, passVal: string) {
 /**
  * Sends mail via Nodemailer using securely injected Secret Manager credentials.
  */
-async function sendEmailWithFallback(mailOptions: nodemailer.SendMailOptions) {
+async function sendEmailWithFallback(mailOptions: SendMailOptions) {
   const creds = getSmtpCredentials();
   if (!creds.passVal) {
     console.error("[SMTP ERROR]: SMTP_PASS secret is not configured in Firebase Secret Manager.");
