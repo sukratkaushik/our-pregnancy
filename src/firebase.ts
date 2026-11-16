@@ -63,6 +63,7 @@ export interface UserProfile {
   displayName: string | null;
   role?: 'admin' | 'user';
   planTier?: 'free' | 'standard' | 'premium';
+  isPremium?: boolean;
   planExpiry?: number | null; // timestamp in ms, or null for lifetime
   emailVerified?: boolean;
   consentGiven?: boolean;
@@ -144,14 +145,31 @@ export const deleteMyOwnAccountCallable = async (): Promise<{ success: boolean; 
 export const updateUserSubscription = async (
   targetUid: string,
   planTier: 'free' | 'standard' | 'premium',
-  months: number | null
+  months: number | null,
+  sendNotification?: boolean
 ) => {
+  const planExpiry = months ? Date.now() + months * 30 * 24 * 60 * 60 * 1000 : null;
+
+  // 1. Try secure Cloud Function first (Firebase Admin SDK bypasses client rules constraints)
+  try {
+    const fn = httpsCallable(functions, 'updateUserSubscriptionByAdmin');
+    const res = await fn({ targetUid, planTier, durationMonths: months, sendNotification }) as {
+      data: { success: boolean; planTier: string; planExpiry: number | null; emailSent?: boolean };
+    };
+    if (res?.data?.success) {
+      return { planTier, planExpiry: res.data.planExpiry, emailSent: res.data.emailSent };
+    }
+  } catch (fnErr) {
+    console.warn("updateUserSubscriptionByAdmin function fallback to direct Firestore:", fnErr);
+  }
+
+  // 2. Direct Firestore fallback
   try {
     const userRef = doc(db, 'users', targetUid);
-    const planExpiry = months ? Date.now() + months * 30 * 24 * 60 * 60 * 1000 : null;
     await setDoc(userRef, {
       planTier,
       planExpiry,
+      isPremium: planTier === 'premium',
       updatedAt: Date.now()
     }, { merge: true });
     return { planTier, planExpiry };
@@ -162,6 +180,20 @@ export const updateUserSubscription = async (
 };
 
 export const setUserRole = async (targetUid: string, role: 'admin' | 'user') => {
+  // 1. Try secure Cloud Function first
+  try {
+    const fn = httpsCallable(functions, 'setUserRoleByAdmin');
+    const res = await fn({ targetUid, role }) as {
+      data: { success: boolean; role: 'admin' | 'user' };
+    };
+    if (res?.data?.success) {
+      return role;
+    }
+  } catch (fnErr) {
+    console.warn("setUserRoleByAdmin function fallback to direct Firestore:", fnErr);
+  }
+
+  // 2. Direct Firestore fallback
   try {
     const userRef = doc(db, 'users', targetUid);
     await setDoc(userRef, {
@@ -178,7 +210,7 @@ export const setUserRole = async (targetUid: string, role: 'admin' | 'user') => 
 export const sendPlanChangeEmail = async (
   targetEmail: string,
   targetName: string | null | undefined,
-  planTier: 'standard' | 'premium',
+  planTier: 'free' | 'standard' | 'premium',
   durationMonths: number | null
 ) => {
   try {

@@ -12,7 +12,7 @@ import {
   Languages, X, Download
 } from 'lucide-react';
 import { navigate } from '../../utils/navigation';
-import { triggerHaptic, getPlatform } from '../../utils/nativeBridge';
+import { triggerHaptic, getPlatform, isApplePlatform } from '../../utils/nativeBridge';
 import { AppleIcon } from '../common/AppleIcon';
 import { isSuperAdminEmail } from '../../utils/adminConfig';
 import { saveJourney } from '../../cloudSync';
@@ -20,6 +20,8 @@ import { SUPPORTED_LANGUAGES, getActiveLanguage, changeLanguage } from '../../ut
 import { ComplianceConsentModal } from '../ComplianceConsentModal';
 import { DoctorModal } from '../mobile/DoctorModal';
 import { PartnerModal } from '../mobile/PartnerModal';
+import { ApplePaywallModal } from '../ApplePaywallModal';
+import { CrossPlatformUpgradeModal } from '../CrossPlatformUpgradeModal';
 import { 
   isBiometricLockEnabled, 
   setBiometricLockEnabled, 
@@ -48,6 +50,8 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
   const [showComplianceModal, setShowComplianceModal] = useState(false);
   const [isDoctorModalOpen, setIsDoctorModalOpen] = useState(false);
   const [isPartnerModalOpen, setIsPartnerModalOpen] = useState(false);
+  const [showMobilePaywall, setShowMobilePaywall] = useState(false);
+  const [showCrossPlatformModal, setShowCrossPlatformModal] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const due = state.dueDate ? new Date(state.dueDate) : null;
@@ -79,13 +83,13 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
     try {
       setIsExporting(true);
       triggerHaptic('success');
-      setToastMessage('📄 Generating Care Plan PDF...');
+      setToastMessage('📄 Generating Personal Pregnancy Summary PDF...');
       const { exportCarePlanPdf } = await import('../../utils/pdfExport');
       await exportCarePlanPdf(state);
-      setToastMessage('✅ Care Plan PDF exported successfully!');
+      setToastMessage('✅ Pregnancy Summary PDF exported successfully!');
       setTimeout(() => setToastMessage(null), 3500);
     } catch (err) {
-      console.error('Failed to export Care Plan PDF:', err);
+      console.error('Failed to export Pregnancy Summary PDF:', err);
       setToastMessage('❌ Could not generate PDF. Please try again.');
       setTimeout(() => setToastMessage(null), 3500);
     } finally {
@@ -349,9 +353,10 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
                   </div>
                 </div>
                 <p className="text-[12px] text-charcoal/80 leading-relaxed">
-                  You are currently using guest mode. Sign in to backup your kick counts, vitals, medical reports, and pregnancy journey securely.
+                  You are currently using guest mode. Sign in to backup your kick counts, daily logs, personal notes, and pregnancy journey securely.
                 </p>
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  {isApplePlatform() && (
                   <button
                     type="button"
                     onClick={async () => {
@@ -383,6 +388,7 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
                     )}
                     <span>Sign in with Apple</span>
                   </button>
+                  )}
 
                   <button
                     type="button"
@@ -477,10 +483,6 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
                       <span className="px-3 py-1 bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 font-bold rounded-full text-[11px] sm:text-[12px] uppercase tracking-wider border border-purple-300">
                         👑 Admin / App Owner (Lifetime Access)
                       </span>
-                    ) : getPlatform() === 'ios' ? (
-                      <span className="px-2.5 py-1 bg-gold-pale text-gold-dark font-bold rounded-full text-[11px] sm:text-[12px] uppercase tracking-wider border border-gold/30">
-                        👑 Pro Plan Active (iOS Edition)
-                      </span>
                     ) : state.planTier === 'premium' || state.isPremium ? (
                       <span className="px-2.5 py-1 bg-gold-pale text-gold-dark font-bold rounded-full text-[11px] sm:text-[12px] uppercase tracking-wider border border-gold/30">
                         👑 Pro Plan Active
@@ -492,10 +494,23 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
                     )}
                   </div>
 
-                  {!(state.isAdmin || isSuperAdminEmail(auth.currentUser?.email) || getPlatform() === 'ios') && (
+                  {!(state.isAdmin || isSuperAdminEmail(auth.currentUser?.email)) && (
                     <button
                       type="button"
-                      onClick={() => { navigate('/checkout?plan=premium'); }}
+                      onClick={() => {
+                        if (state.planTier === 'premium' || state.isPremium) {
+                          window.open(
+                            getPlatform() === 'android'
+                              ? 'https://play.google.com/store/account/subscriptions'
+                              : 'https://apps.apple.com/account/subscriptions',
+                            '_blank'
+                          );
+                        } else if (getPlatform() === 'android' || getPlatform() === 'ios') {
+                          setShowMobilePaywall(true);
+                        } else {
+                          setShowCrossPlatformModal(true);
+                        }
+                      }}
                       className="text-[12px] sm:text-[12.5px] font-bold text-sage-dark hover:underline cursor-pointer"
                     >
                       {state.planTier === 'premium' || state.isPremium ? 'Manage Plan →' : 'Upgrade to Pro Plan →'}
@@ -505,10 +520,10 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
 
                 <p className="text-[11.5px] sm:text-[12.5px] text-medium leading-relaxed">
                   {state.isAdmin || isSuperAdminEmail(auth.currentUser?.email)
-                    ? 'You have perpetual lifetime access to all 24/7 AI clinical tools, clinical checklists, food safety scanner, and admin controls.'
-                    : getPlatform() === 'ios' || state.planTier === 'premium' || state.isPremium
-                    ? 'All features unlocked: 24/7 Ask OPIN AI clinical assistant, AI Food & Barcode Scanner, Doctor EHR & FHIR exports, and real-time Partner Sync.'
-                    : 'Free plan includes weekly milestones, all daily logs, hospital bag, birth plan, government maternity schemes, clinical checklists, and postpartum healing. Upgrade to Pro Plan for 24/7 AI guidance, food scanner, and partner sync.'}
+                    ? 'You have perpetual lifetime access to all 24/7 AI maternal wellness tools, checklists, food nutrition guide, and admin controls.'
+                    : state.planTier === 'premium' || state.isPremium
+                    ? 'All features unlocked: 24/7 Ask OPIN AI wellness companion, AI Food & Barcode Guide, Personal Pregnancy Folder & PDF exports, and real-time Partner Sync.'
+                    : 'Free plan includes weekly milestones, all daily logs, hospital bag, birth plan, government maternity schemes, checklists, and postpartum healing. Upgrade to Pro Plan for 24/7 AI guidance, food guide, and partner sync.'}
                 </p>
 
                 {state.planExpiry && !state.isAdmin && !isSuperAdminEmail(auth.currentUser?.email) && (
@@ -623,7 +638,7 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
                 How Our Pregnancy Works
               </h3>
               <p className="text-[13px] sm:text-[13.5px] text-medium leading-relaxed">
-                Step-by-step interactive roadmap: Calibrating your gestational timeline, linking your doctor, securing clinical records in the local vault, and 1-click OB-GYN consultations.
+                Step-by-step interactive roadmap: Calibrating your gestational timeline, saving care provider contacts, organizing milestone notes in your private folder, and printing visit summaries.
               </p>
             </div>
 
@@ -1000,7 +1015,7 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
                 </label>
               </div>
               <p className="text-medium text-[11.5px] sm:text-xs mt-2 leading-relaxed">
-                Allow AI clinical chat, food safety scanner, and medical report analysis to process photos and health details using secure third-party AI models.
+                Allow AI maternal wellness chat, food &amp; meal guide, and personal note summaries to process photos and notes using secure third-party AI models.
               </p>
             </div>
 
@@ -1107,9 +1122,9 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
             <div className="p-3.5 bg-cream/30 rounded-2xl border border-border/70">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex-1">
-                  <h4 className="text-[11px] font-bold tracking-wider uppercase text-charcoal/70 mb-1">Retention & Export Policy</h4>
+                  <h4 className="text-[11px] font-bold tracking-wider uppercase text-charcoal/70 mb-1">Retention &amp; Export Policy</h4>
                   <p className="text-medium text-[11.5px] sm:text-xs leading-relaxed">
-                    Your pregnancy journey and health logs are safely preserved in your private cloud profile. You can export a complete clinical summary of your records as a PDF at any time, or permanently delete your account below.
+                    Your pregnancy journey and daily logs are safely preserved in your private profile. You can export a personal summary of your pregnancy milestones and checklists as a PDF at any time, or permanently delete your account below.
                   </p>
                 </div>
                 <button
@@ -1119,7 +1134,7 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
                   className="px-3.5 py-2 bg-charcoal hover:bg-black text-white font-bold text-xs rounded-xl transition-all cursor-pointer shrink-0 self-start sm:self-center shadow-3xs flex items-center gap-1.5 active:scale-95 whitespace-nowrap"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>{isExporting ? 'Generating...' : 'Export Care Plan (PDF)'}</span>
+                  <span>{isExporting ? 'Generating...' : 'Export Pregnancy Summary (PDF)'}</span>
                 </button>
               </div>
             </div>
@@ -1355,7 +1370,7 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
         </section>
 
         <p className="text-center text-[11px] text-light pt-2 pb-4 notranslate">
-          Our Pregnancy v1.0.4 · Build {typeof __BUILD_TIME__ !== 'undefined' ? __BUILD_TIME__ : 'dev'}
+          Our Pregnancy v1.1.3 · Build {typeof __BUILD_TIME__ !== 'undefined' ? __BUILD_TIME__ : '14'}
         </p>
 
       </div>
@@ -1663,6 +1678,17 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
           </div>
         </div>
       )}
+
+      <ApplePaywallModal
+        isOpen={showMobilePaywall}
+        onClose={() => setShowMobilePaywall(false)}
+        featureTitle="Our Pregnancy Pro"
+      />
+
+      <CrossPlatformUpgradeModal
+        isOpen={showCrossPlatformModal}
+        onClose={() => setShowCrossPlatformModal(false)}
+      />
 
       {toastMessage && (
         <div className="fixed bottom-6 left-6 z-[100] bg-charcoal text-white px-5 py-3 rounded-[12px] shadow-lg flex items-center gap-2 text-sm font-semibold animate-in slide-in-from-bottom-5 duration-300 border border-light/20">

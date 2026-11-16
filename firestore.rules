@@ -17,6 +17,11 @@ service cloud.firestore {
 
     function isAdmin() {
       return isAuthenticated() && (
+        (request.auth.token.email != null && request.auth.token.email in [
+          'admin@example.com',
+          'admin2@example.com',
+          'admin@ourpregnancy.in'
+        ]) ||
         request.auth.token.admin == true ||
         request.auth.token.role == 'admin' ||
         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
@@ -38,10 +43,8 @@ service cloud.firestore {
     // Rules for User Profiles
     match /users/{userId} {
       allow read: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId)
-        && !hasRestrictedUserFields();
-      allow update: if isAdmin() || (isOwner(userId)
-        && !modifiesRestrictedUserFields());
+      allow create: if isAdmin() || (isOwner(userId) && !hasRestrictedUserFields());
+      allow update: if isAdmin() || (isOwner(userId) && !modifiesRestrictedUserFields());
       allow delete: if isAdmin();
     }
 
