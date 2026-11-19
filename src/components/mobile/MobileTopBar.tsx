@@ -108,7 +108,7 @@ export const MobileTopBar: React.FC<MobileTopBarProps> = ({
             aria-label="Emergency SOS"
           >
             <ShieldAlert size={11} className="text-rose-600 shrink-0" />
-            <span className="leading-none text-[9.5px] sm:text-[11px]">108</span>
+            <span className="leading-none text-[9.5px] sm:text-[11px]">SOS</span>
           </button>
 
           {/* Admin Suite Trigger (Super Admins only) */}

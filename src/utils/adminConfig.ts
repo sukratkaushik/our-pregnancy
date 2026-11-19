@@ -1,6 +1,5 @@
 export const ADMIN_EMAILS: readonly string[] = [
   'admin@example.com',
-  'admin2@example.com',
   'admin@ourpregnancy.in'
 ];
 

@@ -4,6 +4,7 @@ import { DEV_TASKS } from '../../data';
 import { Task } from '../../types';
 import { TaskList } from '../TaskItem';
 import { ContextBanner } from '../ContextBanner';
+import { ClinicalDisclaimer } from '../ClinicalDisclaimer';
 import { fmtLong } from '../../utils';
 import { Plus, Users } from 'lucide-react';
 import { triggerHaptic } from '../../utils/nativeBridge';
@@ -69,6 +70,7 @@ export const Development: React.FC<{ filterTasks: (t: Task[]) => Task[] }> = ({ 
   return (
     <div className="animate-in fade-in duration-300">
       <ContextBanner />
+      <ClinicalDisclaimer topic="fetalGrowth" compact />
       
       <div className="grid grid-cols-3 gap-1.5 xs:gap-2 mb-4">
         <button

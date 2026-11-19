@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   Sparkles, Send, Camera, Baby, Plane, HelpCircle,
   CheckCircle2, RefreshCw, Wind, ArrowRight,
-  ShieldCheck, ChevronRight, Star
+  ShieldCheck, ChevronRight, Star, ExternalLink
 } from 'lucide-react';
 import { triggerHaptic } from '../../../utils/nativeBridge';
 import { isGeminiSupported, callGeminiChat } from '../../../utils/geminiClient';
@@ -10,7 +10,10 @@ import { functions } from '../../../firebase';
 import { httpsCallable } from 'firebase/functions';
 import { usePlanner } from '../../../store';
 import Markdown from 'react-markdown';
-import { PREGNANCY_MYTHS } from '../../../data/pregnancyMyths';
+import { PREGNANCY_MYTHS, getMythSourceUrl } from '../../../data/pregnancyMyths';
+import { ClinicalDisclaimer } from '../../ClinicalDisclaimer';
+import { MedicalSourcesCard } from '../../MedicalSourcesCard';
+import { getCitationsForText, APPLE_MEDICAL_DISCLAIMER } from '../../../data/medicalCitations';
 
 interface SmartAiTabProps {
   onOpenTool: (toolId: string) => void;
@@ -35,7 +38,7 @@ export const SmartAiTab: React.FC<SmartAiTabProps> = ({
   const [messages, setMessages] = useState<Array<{ sender: 'user' | 'ai'; text: string; time: string }>>([
     {
       sender: 'ai',
-      text: 'Namaste! 🌸 How can I help you today? You can ask about Indian pregnancy diet, scans, or symptom relief.',
+      text: `Namaste! 🌸 How can I help you today? Ask about pregnancy nutrition, trimester changes, or daily wellness.\n\n*${APPLE_MEDICAL_DISCLAIMER}*`,
       time: 'Just now',
     },
   ]);
@@ -75,13 +78,12 @@ export const SmartAiTab: React.FC<SmartAiTabProps> = ({
     setIsLoading(true);
 
     try {
-      const smartSystemPrompt = `You are OPIN AI, an executive clinical maternal companion aligned with FOGSI (Federation of Obstetric and Gynaecological Societies of India) and ACOG guidelines.
-When answering maternal questions:
-1. Provide a direct, definitive Clinical Summary first.
-2. Outline key maternal/fetal physiological benefits or risks using clean bullet points.
-3. Specify evidence-based daily portions, safe timing, and clinical precautions.
-4. Keep the tone professional, authoritative yet empathetic, avoiding vague generalities.
-5. End with a 1-line verification advisory.`;
+      const smartSystemPrompt = `You are OPIN AI, an educational maternal wellness companion aligned with published guidance from ACOG (https://www.acog.org/womens-health/pregnancy), WHO (https://www.who.int/publications/i/item/9789241549912), NHS (https://www.nhs.uk/pregnancy/), and ICMR-NIN (https://www.nin.res.in/).
+When answering pregnancy questions:
+1. Provide a clear, supportive Educational Summary first (never diagnose or prescribe medication).
+2. Outline key maternal wellness considerations and general nutrition/comfort notes using clean bullet points.
+3. Cite at least 1 relevant official guideline link using exact Markdown links (e.g., [ACOG](https://www.acog.org/womens-health/pregnancy), [NHS](https://www.nhs.uk/pregnancy/keeping-well/have-a-healthy-diet/), [WHO](https://www.who.int/health-topics/maternal-health), [ICMR-NIN](https://www.nin.res.in/)).
+4. Always remind the user to seek a doctor’s or midwife’s advice in addition to using this app and before making any medical decisions.`;
 
       let replyContent = '';
 
@@ -113,22 +115,22 @@ When answering maternal questions:
         ...prev,
         {
           sender: 'ai',
-          text: replyContent || 'Thank you for your question. Always verify with your doctor during your routine prenatal scans.',
+          text: replyContent || 'Thank you for your question. Always seek a doctor’s advice in addition to using this app and before making any medical decisions.',
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         },
       ]);
       triggerHaptic('success');
     } catch (err: any) {
       console.warn('AI request fallback:', err);
-      let fallbackText = `### 📋 Clinical Advisory\n\n**Recommendation:** Safe and beneficial when consumed in balanced portions.\n\n- **Hydration & Electrolytes:** Supports maternal plasma expansion and amniotic fluid levels.\n- **Guidelines:** Incorporate whole, fresh foods and stay well-hydrated throughout your trimester.\n\n*Always verify ongoing dietary choices with your OB-GYN.*`;
+      let fallbackText = `### 📋 Educational Wellness Overview\n\n**General Guidance:** Maintain balanced whole-food nutrition and daily hydration throughout your trimester.\n\n- **Hydration & Nutrition:** Incorporate fresh fruits, cooked vegetables, whole grains, and adequate fluids ([NHS Pregnancy Diet](https://www.nhs.uk/pregnancy/keeping-well/have-a-healthy-diet/)).\n- **Routine Antenatal Care:** Share persistent questions at your scheduled prenatal checkup ([WHO Antenatal Care](https://www.who.int/publications/i/item/9789241549912)).\n\n*Always seek a doctor’s advice in addition to using this app and before making any medical decisions.*`;
       
       const lower = userMsg.toLowerCase();
       if (lower.includes('coconut')) {
-        fallbackText = `### 📋 Clinical Advisory: Tender Coconut Water\n\n**Safety Level:** Safe & Recommended (Trimesters 1, 2 & 3)\n\n- **Electrolyte Balance:** Rich in potassium, magnesium, and sodium to combat maternal fatigue and leg cramps.\n- **Nausea & Acid Reflux Relief:** Natural soothing properties help reduce mild heartburn and morning sickness.\n- **Safe Daily Intake:** 1 fresh tender coconut (approx. 250–300 ml) daily, preferably in the morning or early afternoon.\n- **Clinical Note:** If managing Gestational Diabetes (GDM), monitor blood sugar as natural carbs are present (~6g/cup).\n\n*Cross-referenced with FOGSI maternal nutrition baselines.*`;
+        fallbackText = `### 📋 Educational Guide: Tender Coconut Water\n\n**General Info:** Fresh tender coconut water is a natural, hydrating beverage commonly enjoyed across pregnancy.\n\n- **Hydration & Electrolytes:** Naturally provides potassium and magnesium supporting daily fluid balance ([NHS Healthy Diet](https://www.nhs.uk/pregnancy/keeping-well/have-a-healthy-diet/)).\n- **Moderate Intake:** Enjoy 1 fresh glass (~250 ml) as part of balanced daily fluids ([ICMR-NIN Guidelines](https://www.nin.res.in/)).\n- **Blood Sugar Consideration:** If you are monitoring gestational diabetes, account for natural carbohydrates ([ACOG Gestational Diabetes](https://www.acog.org/womens-health/faqs/gestational-diabetes)).\n\n*Always seek a doctor’s advice in addition to using this app and before making any medical decisions.*`;
       } else if (lower.includes('mango')) {
-        fallbackText = `### 📋 Clinical Advisory: Ripe Mangoes\n\n**Safety Level:** Safe in Moderation (Trimesters 1, 2 & 3)\n\n- **Nutritional Value:** Abundant in Vitamin A, Vitamin C, and dietary fiber supporting fetal eye development and maternal digestion.\n- **Safe Daily Intake:** 1/2 to 1 medium ripe mango per day (approx. 100–150g). Avoid raw mango in excessive quantities due to latex/papain content.\n- **Clinical Note:** Naturally high in fructose; women with Gestational Diabetes should consult their dietitian for glycemic pairing.\n\n*Cross-referenced with FOGSI maternal nutrition baselines.*`;
+        fallbackText = `### 📋 Educational Guide: Ripe Mangoes\n\n**General Info:** Thoroughly washed, ripe mango can be enjoyed in moderation as part of a varied prenatal diet.\n\n- **Nutrients:** Source of Vitamin A, Vitamin C, and dietary fiber ([NHS Healthy Diet](https://www.nhs.uk/pregnancy/keeping-well/have-a-healthy-diet/)).\n- **Portion Awareness:** 1/2 to 1 medium ripe fruit, paired with protein or nuts for steady energy ([ICMR-NIN Guidelines](https://www.nin.res.in/)).\n- **Blood Sugar Consideration:** If tracking gestational diabetes, discuss fruit portions with your care team ([ACOG Gestational Diabetes](https://www.acog.org/womens-health/faqs/gestational-diabetes)).\n\n*Always seek a doctor’s advice in addition to using this app and before making any medical decisions.*`;
       } else if (lower.includes('cramp')) {
-        fallbackText = `### 📋 Clinical Advisory: Nocturnal Leg Cramps\n\n**Commonality:** Frequent in 2nd and 3rd trimesters due to venous pressure and calcium-magnesium shifts.\n\n- **Immediate Relief:** Gently dorsiflex the foot (pull toes upward toward your shin) and massage the calf muscle.\n- **Preventive Care:** Ensure adequate dietary magnesium (nuts, seeds, leafy greens), proper hydration, and light evening calf stretches.\n- **Red Flags:** Seek immediate clinical care if cramps are accompanied by persistent one-sided swelling, redness, or heat (ruling out DVT).\n\n*ACOG & FOGSI Clinical Guideline Aligned.*`;
+        fallbackText = `### 📋 Educational Guide: Nighttime Leg Cramps\n\n**General Info:** Calf cramps are common in the second and third trimesters ([NHS Common Symptoms](https://www.nhs.uk/pregnancy/related-conditions/common-symptoms/)).\n\n- **Gentle Stretching:** Flex your toes upward toward your shin and massage the calf gently.\n- **Prevention Habits:** Stay hydrated and consider gentle prenatal movement ([ACOG Exercise FAQ](https://www.acog.org/womens-health/faqs/exercise-during-pregnancy)).\n- **When to Contact a Doctor:** Seek prompt medical care if you notice persistent one-sided swelling, redness, or warmth ([ACOG Pregnancy Guide](https://www.acog.org/womens-health/pregnancy)).\n\n*Always seek a doctor’s advice in addition to using this app and before making any medical decisions.*`;
       }
 
       setMessages((prev) => [
@@ -152,6 +154,9 @@ When answering maternal questions:
 
   return (
     <div className="space-y-4 pb-32 animate-in fade-in duration-200">
+      {/* Apple Guideline 1.4.1 Medical Disclaimer & Sources Banner */}
+      <ClinicalDisclaimer topic="general" compact />
+
       {/* 1. Pregnancy Myth Buster Card (Top Spotlight with 50+ Humorous & Evidence-Based Myths) */}
       <div className="bg-white dark:bg-stone-900 border border-border/80 dark:border-stone-800 rounded-3xl p-4 sm:p-5 shadow-xs">
         {/* Header with Counter and Next button */}
@@ -197,19 +202,27 @@ When answering maternal questions:
             </div>
           )}
 
-          {/* Reveal Medical Truth Section */}
+          {/* Reveal Science-Backed Fact Section */}
           {isMythRevealed ? (
             <div className="pt-2.5 border-t border-border/60 dark:border-stone-700 animate-in fade-in duration-200 space-y-1.5">
               <span className="text-[10px] font-bold text-sage-dark dark:text-sage-light uppercase flex items-center gap-1">
                 <CheckCircle2 size={13} className="shrink-0 text-sage" />
-                Medical Truth:
+                Evidence-Backed Fact:
               </span>
               <p className="text-[12px] text-charcoal/90 dark:text-stone-200 leading-relaxed font-normal">
                 {activeMyth.truth}
               </p>
               <div className="pt-1 flex items-center justify-between text-[10px] text-medium dark:text-stone-400">
-                <span className="italic truncate">Source: {activeMyth.factCheck}</span>
-                <span className="text-sage-dark dark:text-sage-light font-semibold shrink-0 ml-2">✓ Evidence-Backed</span>
+                <a
+                  href={getMythSourceUrl(activeMyth.factCheck)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 italic truncate text-sage-dark dark:text-sage-light hover:underline font-medium"
+                >
+                  <span>Source: {activeMyth.factCheck}</span>
+                  <ExternalLink size={10} className="shrink-0" />
+                </a>
+                <span className="text-sage-dark dark:text-sage-light font-semibold shrink-0 ml-2">✓ Cited</span>
               </div>
             </div>
           ) : (
@@ -221,25 +234,25 @@ When answering maternal questions:
               }}
               className="mt-1 w-full py-2 bg-sage hover:bg-sage-dark text-white text-[12px] font-bold rounded-xl shadow-2xs transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-1.5"
             >
-              <span>Reveal Medical Truth</span>
+              <span>Reveal Science-Backed Fact</span>
               <ArrowRight size={13} />
             </button>
           )}
         </div>
       </div>
 
-      {/* 2. Clinical Food Intelligence (AI Food & Calorie Scanner) */}
+      {/* 2. AI Nutrition & Meal Guide (AI Food & Calorie Scanner) */}
       <div className="bg-white dark:bg-stone-900 border border-border/80 dark:border-stone-800 rounded-3xl p-4 shadow-xs">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
             <span className="text-[9.5px] font-bold uppercase tracking-wider text-sage-dark bg-sage-pale/90 dark:bg-sage-dark/30 dark:text-sage-light px-2.5 py-0.5 rounded-full inline-block mb-1 border border-sage/20">
-              Clinical Food Intelligence
+              AI Nutrition &amp; Meal Guide
             </span>
             <h3 className="font-serif font-bold text-charcoal dark:text-cream text-[16px] leading-tight truncate">
               AI Food & Calorie Guide
             </h3>
             <p className="text-[12px] text-medium dark:text-stone-400 mt-0.5 line-clamp-2">
-              Instant meal calories, FOGSI vitamins, and trimester safety analysis.
+              Instant meal calories, prenatal nutrients, barcode lookup, and trimester safety guide.
             </p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -281,9 +294,16 @@ When answering maternal questions:
         </div>
 
         <div className="mt-3 pt-2.5 border-t border-border/60 dark:border-stone-800 flex items-center justify-between text-[11.5px]">
-          <span className="text-charcoal/80 dark:text-stone-300 font-semibold flex items-center gap-1.5">
-            <ShieldCheck size={14} className="text-sage" /> FOGSI Trimester Safety Index
-          </span>
+          <a
+            href="https://www.nhs.uk/pregnancy/keeping-well/have-a-healthy-diet/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sage-dark dark:text-sage-light font-semibold flex items-center gap-1 hover:underline"
+          >
+            <ShieldCheck size={14} className="text-sage shrink-0" />
+            <span>NHS &amp; ICMR-NIN Nutrition Sources</span>
+            <ExternalLink size={11} className="shrink-0" />
+          </a>
           <button
             type="button"
             onClick={() => {
@@ -310,7 +330,7 @@ When answering maternal questions:
                 Ask OPIN AI
               </h3>
               <span className="text-[10.5px] text-medium dark:text-stone-400 font-medium">
-                Evidence-based clinical guidance
+                Educational maternal wellness guide • With medical citations
               </span>
             </div>
           </div>
@@ -364,18 +384,34 @@ When answering maternal questions:
                     <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-border/50 dark:border-stone-700 text-[11px]">
                       <div className="flex items-center gap-1.5 text-sage-dark font-semibold">
                         <Sparkles size={12} className="text-sage shrink-0" />
-                        <span>OPIN AI Clinical Guide</span>
+                        <span>OPIN AI Wellness Guide</span>
                       </div>
-                      <span className="text-[9.5px] text-light whitespace-nowrap">Evidence-based</span>
+                      <span className="text-[9.5px] text-light whitespace-nowrap">Educational • Cited</span>
                     </div>
                     <div className="prose prose-sm max-w-none text-[12.5px] leading-relaxed space-y-1 text-charcoal/95 dark:text-stone-200">
-                      <Markdown>{m.text}</Markdown>
+                      <Markdown
+                        components={{
+                          a: ({ node, ...props }) => (
+                            <a
+                              {...props}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-sage-dark dark:text-sage-light underline font-semibold"
+                            />
+                          ),
+                        }}
+                      >
+                        {m.text}
+                      </Markdown>
                     </div>
-                    <div className="mt-2 pt-1.5 border-t border-border/50 dark:border-stone-700 flex items-center justify-between text-[10px] text-light">
-                      <span className="flex items-center gap-1 text-sage-dark">
-                        <ShieldCheck size={11} className="text-sage shrink-0" /> 100% Private
-                      </span>
-                      <span>Verify with OB-GYN</span>
+                    <div className="mt-2 pt-1.5 border-t border-border/50 dark:border-stone-700 space-y-1.5">
+                      <MedicalSourcesCard citations={getCitationsForText(m.text)} compact />
+                      <div className="flex items-center justify-between text-[10px] text-light">
+                        <span className="flex items-center gap-1 text-sage-dark">
+                          <ShieldCheck size={11} className="text-sage shrink-0" /> 100% Private
+                        </span>
+                        <span>Seek a doctor’s advice before medical decisions</span>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -387,7 +423,7 @@ When answering maternal questions:
             <div className="flex justify-start">
               <div className="bg-white dark:bg-stone-800 rounded-2xl rounded-tl-xs p-3 text-[12px] text-charcoal/80 dark:text-stone-300 flex items-center gap-2 border border-border/70 dark:border-stone-700 border-l-[3px] border-l-sage shadow-2xs">
                 <RefreshCw size={13} className="animate-spin text-sage-dark" />
-                <span>Consulting clinical guidelines...</span>
+                <span>Checking maternal wellness sources...</span>
               </div>
             </div>
           )}

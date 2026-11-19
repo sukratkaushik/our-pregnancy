@@ -3,6 +3,7 @@ import { usePlanner } from '../../store';
 import { db } from '../../db';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { v4 as uuidv4 } from 'uuid';
+import { ClinicalDisclaimer } from '../ClinicalDisclaimer';
 import { 
   Heart, 
   Sun, 
@@ -267,6 +268,7 @@ export const MoodTracker: React.FC = () => {
           </div>
         }
       />
+      <ClinicalDisclaimer topic="mentalHealth" compact />
 
       {/* Main Check-In Card */}
       <div className="bg-white border border-border/80 rounded-2xl shadow-3xs p-4 xs:p-5 space-y-4">
@@ -672,7 +674,25 @@ export const MoodTracker: React.FC = () => {
           <div className="border-b border-border/60 pb-3">
             <h3 className="font-serif text-[20px] text-charcoal font-medium">Postpartum Wellbeing Check</h3>
             <p className="text-[12px] text-medium mt-1 leading-relaxed">
-              The Edinburgh Postnatal Depression Scale (EPDS) is a validated 10-question screening check. It is not a clinical diagnosis — discuss your answers with your obstetrician or ASHA worker.
+              The Edinburgh Postnatal Depression Scale (EPDS) is an informational 10-question wellness check referenced by{' '}
+              <a
+                href="https://www.acog.org/womens-health/faqs/postpartum-depression"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-sage-dark underline underline-offset-2"
+              >
+                ACOG
+              </a>{' '}
+              and{' '}
+              <a
+                href="https://www.nhs.uk/pregnancy/mental-health-in-pregnancy-and-after-the-birth/mental-health/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-sage-dark underline underline-offset-2"
+              >
+                NHS
+              </a>
+              . It is not a medical diagnosis — always seek a doctor&apos;s or midwife&apos;s advice in addition to using this app and before making any medical decisions.
             </p>
           </div>
 

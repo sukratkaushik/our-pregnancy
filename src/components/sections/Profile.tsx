@@ -22,6 +22,7 @@ import { DoctorModal } from '../mobile/DoctorModal';
 import { PartnerModal } from '../mobile/PartnerModal';
 import { ApplePaywallModal } from '../ApplePaywallModal';
 import { CrossPlatformUpgradeModal } from '../CrossPlatformUpgradeModal';
+import { MedicalSourcesCard } from '../MedicalSourcesCard';
 import { 
   isBiometricLockEnabled, 
   setBiometricLockEnabled, 
@@ -566,7 +567,7 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
               </div>
               <div>
                 <h3 className="font-serif text-xl sm:text-2xl text-charcoal leading-tight">Pregnancy Setup</h3>
-                <p className="text-medium text-xs sm:text-sm mt-0.5">Gestational timeline, due date & clinical parameters</p>
+                <p className="text-medium text-xs sm:text-sm mt-0.5">Gestational timeline, due date &amp; personal preferences</p>
               </div>
             </div>
             <button
@@ -1225,7 +1226,7 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
             </div>
             <div>
               <h3 className="font-serif text-xl sm:text-2xl text-charcoal leading-tight">Legal & Support</h3>
-              <p className="text-medium text-xs sm:text-sm mt-0.5">Clinical disclosures, compliance standards, and assistance</p>
+              <p className="text-medium text-xs sm:text-sm mt-0.5">Medical disclaimer, verified sources, privacy &amp; support</p>
             </div>
           </div>
           
@@ -1264,7 +1265,7 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
                   <Stethoscope size={15} />
                 </div>
                 <span className="font-medium text-charcoal text-[13px] sm:text-sm group-hover:text-sage-dark transition-colors truncate">
-                  Medical Disclaimer & Clinical Scope
+                  Medical Disclaimer &amp; Sources
                 </span>
               </div>
               <ChevronRight size={15} className="text-light group-hover:text-charcoal transition-colors shrink-0" />
@@ -1369,8 +1370,9 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
           </div>
         </section>
 
+        <MedicalSourcesCard full />
         <p className="text-center text-[11px] text-light pt-2 pb-4 notranslate">
-          Our Pregnancy v1.1.5 · Build {typeof __BUILD_TIME__ !== 'undefined' ? __BUILD_TIME__ : '16'}
+          Our Pregnancy v1.1.6 · Build {typeof __BUILD_TIME__ !== 'undefined' ? __BUILD_TIME__ : '17'}
         </p>
 
       </div>
@@ -1390,9 +1392,12 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
               <span className="text-sage text-2xl">⚕️</span>
             </div>
             <h3 className="font-serif text-[24px] text-charcoal font-medium text-center mb-3">Important Disclaimer</h3>
-            <p className="text-[15px] text-medium leading-relaxed text-center mb-6">
-              Our Pregnancy is an informational tool only. <strong className="font-semibold text-charcoal">It is not a substitute for professional medical advice, diagnosis, or treatment.</strong> Always consult your doctor or midwife for any health concerns or before making medical decisions.
+            <p className="text-[15px] text-medium leading-relaxed text-center mb-4">
+              Our Pregnancy is an informational wellness &amp; milestone companion only. <strong className="font-semibold text-charcoal">It is not a substitute for professional medical advice, diagnosis, or treatment.</strong> Always seek a doctor&apos;s or midwife&apos;s advice in addition to using this app and before making any medical decisions.
             </p>
+            <div className="mb-5 text-left">
+              <MedicalSourcesCard compact />
+            </div>
             <button
               onClick={() => setShowDisclaimer(false)}
               className="w-full p-4 bg-sage text-white rounded-[12px] font-semibold hover:bg-sage-dark transition-colors"

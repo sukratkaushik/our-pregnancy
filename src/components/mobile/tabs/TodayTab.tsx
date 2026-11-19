@@ -35,6 +35,7 @@ import {
 import { FetalGrowthReassuranceModal } from '../../FetalGrowthReassuranceModal';
 import { getAuthoritativeNextMilestone } from '../../../data/clinicalSchedule';
 import { getHealthProviderName, getHealthPlatform } from '../../../utils/healthConnectBridge';
+import { ClinicalDisclaimer } from '../../ClinicalDisclaimer';
 
 interface TodayTabProps {
   onOpenTool: (toolId: string) => void;
@@ -1019,6 +1020,9 @@ export const TodayTab: React.FC<TodayTabProps> = ({
           </div>
         )}
       </div>
+
+      {/* Medical Disclaimer & Verifiable Sources (Apple Guideline 1.4.1) */}
+      <ClinicalDisclaimer topic="fetalGrowth" compact />
 
       {/* Fetal Growth Reassurance & Scan Personalization Modal */}
       <FetalGrowthReassuranceModal

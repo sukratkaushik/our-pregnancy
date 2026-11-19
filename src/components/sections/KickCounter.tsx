@@ -166,7 +166,7 @@ export const KickCounter: React.FC = () => {
       />
 
       {/* Clinical Safety Disclaimer */}
-      <ClinicalDisclaimer />
+      <ClinicalDisclaimer topic="fetalMovement" />
 
       {/* Main Interactive Session Card */}
       <div className="bg-white border border-border/80 rounded-2xl shadow-xs p-5 sm:p-7 relative overflow-hidden flex flex-col items-center justify-center">
@@ -304,7 +304,24 @@ export const KickCounter: React.FC = () => {
               Cardiff Count-to-10 Standard
             </span>
             <p className="text-[13px] text-charcoal leading-relaxed font-normal">
-              ACOG recommends tracking movements daily from 28 weeks. 10 movements within 2 hours is reassuring. Babies typically become most active after snacks or cold water. If movements decrease noticeably over consecutive days, check in with your doctor.
+              <a
+                href="https://www.acog.org/womens-health/faqs/special-tests-for-monitoring-fetal-well-being"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-sage-dark underline underline-offset-2"
+              >
+                ACOG
+              </a>{' '}
+              and{' '}
+              <a
+                href="https://www.nhs.uk/pregnancy/keeping-well/your-babys-movements/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-sage-dark underline underline-offset-2"
+              >
+                NHS
+              </a>{' '}
+              recommend paying attention to baby&apos;s movements daily from 28 weeks. 10 movements within 2 hours is reassuring. Babies often become active after a snack or cold water. Always contact your doctor or midwife right away if you notice fewer or changed movements — do not wait until the next day.
             </p>
           </div>
         </div>

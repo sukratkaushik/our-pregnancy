@@ -12,131 +12,142 @@ import { triggerHaptic } from '../../utils/nativeBridge';
 import { isGeminiSupported, callGeminiChat } from '../../utils/geminiClient';
 import { checkAndIncrementFairUse } from '../../utils/fairUseLimiter';
 import { ContextBanner } from '../ContextBanner';
+import { ClinicalDisclaimer } from '../ClinicalDisclaimer';
+import { MedicalSourcesCard } from '../MedicalSourcesCard';
+import { getCitationsForText, APPLE_MEDICAL_DISCLAIMER } from '../../data/medicalCitations';
 
 function getLocalClinicalGuidance(query: string, weekStr: string): string {
   const q = query.toLowerCase();
 
   if (q.includes('coconut')) {
-    return `### 📋 Clinical Summary
-Tender coconut water is safe, hydrating, and clinically recommended across all trimesters.
+    return `### 📋 Educational Summary
+Fresh tender coconut water is a hydrating beverage commonly enjoyed across trimesters as part of a balanced prenatal diet.
 
-### 🔬 Physiological Benefits
-- **Natural Electrolyte Balance:** Rich in potassium, magnesium, and sodium to help prevent dehydration, maternal fatigue, and leg cramps.
-- **Acidity & Heartburn Relief:** Its mild alkaline nature helps soothe gastric irritation and morning nausea.
-- **Amniotic Fluid Support:** Daily hydration directly supports healthy blood volume expansion and amniotic fluid index (AFI).
+### 🔬 Key Nutritional Considerations
+- **Natural Hydration & Electrolytes:** Provides potassium and magnesium to support daily hydration ([NHS Healthy Diet](https://www.nhs.uk/pregnancy/keeping-well/have-a-healthy-diet/)).
+- **Gentle on Digestion:** Mild alkaline properties help soothe occasional acidity or morning nausea ([ACOG Morning Sickness FAQ](https://www.acog.org/womens-health/faqs/morning-sickness-nausea-and-vomiting-of-pregnancy)).
 
-### 💡 Safe Intake & Practical Tips
-- **Recommended Portion:** 1 fresh green coconut (250–300 ml) daily, best consumed fresh in the morning or midday.
-- **Clinical Note:** If you are monitoring Gestational Diabetes (GDM), account for ~6g of natural carbs per cup.`;
+### 💡 Practical Wellness Tips
+- **Moderate Portion:** 1 fresh green coconut (250–300 ml) per day within total daily fluids ([ICMR-NIN Guidelines](https://www.nin.res.in/)).
+- **Blood Sugar Awareness:** If you are monitoring gestational diabetes, account for natural carbohydrates ([ACOG Gestational Diabetes](https://www.acog.org/womens-health/faqs/gestational-diabetes)).
+
+*${APPLE_MEDICAL_DISCLAIMER}*`;
   }
 
   if (q.includes('mango')) {
-    return `### 📋 Clinical Summary
-Naturally ripened sweet mangoes are safe and nutritious when eaten in moderation.
+    return `### 📋 Educational Summary
+Thoroughly washed, naturally ripened mangoes can be enjoyed in moderation as part of a balanced prenatal diet.
 
-### 🔬 Physiological Benefits
-- **Vitamins A & C:** Supports fetal vision development, skin integrity, and maternal immune defense.
-- **Dietary Fiber:** Helps regulate bowel movements and prevent common pregnancy constipation.
+### 🔬 Key Nutritional Considerations
+- **Vitamins A & C:** Supports balanced maternal nutrition and provides dietary fiber ([NHS Healthy Diet](https://www.nhs.uk/pregnancy/keeping-well/have-a-healthy-diet/)).
+- **Food Hygiene:** Always wash outer skin thoroughly before cutting and enjoy fresh portions ([NHS Foods to Avoid](https://www.nhs.uk/pregnancy/keeping-well/foods-to-avoid/)).
 
-### 💡 Safe Intake & Practical Tips
-- **Recommended Portion:** 1/2 to 1 medium ripe mango per day (approx. 100–150g), preferably alongside protein or fiber.
-- **What to Avoid:** Avoid raw or unripe mangoes in large quantities due to latex and papain content. Wash thoroughly before peeling.
-- **Clinical Note:** If managing Gestational Diabetes, consult your dietitian for carbohydrate pairing.`;
+### 💡 Practical Wellness Tips
+- **Portion Awareness:** 1/2 to 1 medium ripe mango per day (approx. 100–150g), paired with protein or nuts ([ICMR-NIN Guidelines](https://www.nin.res.in/)).
+- **Blood Sugar Consideration:** If monitoring gestational diabetes, confirm carbohydrate portions with your doctor ([ACOG Gestational Diabetes](https://www.acog.org/womens-health/faqs/gestational-diabetes)).
+
+*${APPLE_MEDICAL_DISCLAIMER}*`;
   }
 
   if (q.includes('cramp') || q.includes('leg')) {
-    return `### 📋 Clinical Summary
-Nocturnal leg cramps are very common, especially in the 2nd and 3rd trimesters, usually due to circulatory shifts and mineral balance.
+    return `### 📋 Educational Summary
+Leg cramps are common during the second and third trimesters due to circulatory shifts and physical load ([NHS Common Symptoms](https://www.nhs.uk/pregnancy/related-conditions/common-symptoms/)).
 
-### 🔬 Immediate Relief
-- **Active Dorsiflexion:** Immediately pull your toes and foot upward toward your shin to stretch the calf muscle.
-- **Gentle Massage & Warmth:** Massage the calf muscle with upward strokes or apply a warm compress.
+### 🔬 Comfort & Relief Measures
+- **Gentle Stretching:** Flex your toes upward toward your shin and gently massage the calf muscle.
+- **Stay Active & Hydrated:** Light daily walks, hydration, and gentle stretches may help ease discomfort ([ACOG Exercise FAQ](https://www.acog.org/womens-health/faqs/exercise-during-pregnancy)).
 
-### 💡 Preventive Care & Red Flags
-- Stay well-hydrated and include magnesium-rich foods (almonds, pumpkin seeds, leafy greens) or prenatal supplements.
-- **Red Flag:** Seek immediate physical triage if you notice persistent one-sided calf pain, redness, or heat, to rule out deep vein thrombosis (DVT).`;
+### 💡 When to Consult Your Doctor
+- Seek prompt medical evaluation if calf discomfort is accompanied by one-sided swelling, redness, or warmth ([ACOG Pregnancy Guide](https://www.acog.org/womens-health/pregnancy)).
+
+*${APPLE_MEDICAL_DISCLAIMER}*`;
   }
 
   if (q.includes('braxton') || q.includes('contraction')) {
-    return `### 📋 Clinical Summary
-Understanding the difference between false labor (Braxton Hicks) and true labor contractions is key to timely hospital arrival.
+    return `### 📋 Educational Summary
+Understanding the difference between practice contractions (Braxton Hicks) and true labor signs helps you know when to contact your maternity unit ([ACOG Labor Guide](https://www.acog.org/womens-health/faqs/how-to-tell-when-labor-begins)).
 
-### 🔬 Key Differences
-- **Braxton Hicks:** Irregular, sporadic, do not increase in intensity, often ease when you change position, drink water, or rest.
-- **True Labor Contractions:** Regular, progressively closer together, longer in duration, and consistently stronger regardless of movement.
+### 🔬 Key Comparison
+- **Braxton Hicks:** Irregular, non-progressive, often ease when changing position or drinking water.
+- **True Labor Contractions:** Regular intervals that gradually grow closer, longer, and stronger ([NHS Signs of Labour](https://www.nhs.uk/pregnancy/labour-and-birth/signs-of-labour/signs-that-labour-has-begun/)).
 
-### 💡 The 5-1-1 Rule
-- Head to the hospital when contractions are **5 minutes apart**, each lasting **1 minute**, for at least **1 hour** (or earlier if your doctor advised).
-- **Urgent Signs:** Immediately contact triage if you experience bleeding, sudden fluid leakage (rupture of membranes), or severe unremitting pain.`;
+### 💡 When to Seek Medical Care
+- Contact your obstetrician or midwife promptly if contractions follow regular patterns (e.g. 5-1-1), or if you have bleeding or sudden fluid leakage ([ACOG Labor Guide](https://www.acog.org/womens-health/faqs/how-to-tell-when-labor-begins)).
+
+*${APPLE_MEDICAL_DISCLAIMER}*`;
   }
 
   if (q.includes('iron') || q.includes('spinach') || q.includes('food') || q.includes('diet') || q.includes('veg')) {
-    return `### 📋 Clinical Summary
-A balanced iron- and micronutrient-rich diet is critical to support your expanding red blood cell volume and fetal development.
+    return `### 📋 Educational Summary
+A balanced, iron- and folate-rich prenatal diet supports maternal energy and healthy baby development ([NHS Healthy Diet](https://www.nhs.uk/pregnancy/keeping-well/have-a-healthy-diet/)).
 
-### 🔬 Top Nutrient-Dense Choices
-- **Vegetarian Iron Sources:** Palak (spinach), methi (fenugreek leaves), moringa (drumstick leaves), chickpeas, lentils (dal), and roasted chana.
-- **Vitamin C Pairing:** Squeeze fresh lemon juice over cooked lentils or eat an amla/orange to significantly enhance non-heme iron absorption.
-- **Calcium Timing:** Avoid consuming calcium supplements, milk, or tea at the exact same meal as iron, as they inhibit iron absorption.
+### 🔬 Nutrient-Dense Food Examples
+- **Plant-Based Iron Sources:** Spinach, fenugreek leaves, lentils (dal), chickpeas, and whole grains ([ICMR-NIN Guidelines](https://www.nin.res.in/)).
+- **Pairing Tips:** Vitamin C sources (like lemon juice or oranges) support plant-based iron absorption, while tea/coffee taken separately avoids absorption interference.
 
-### 💡 Practical Advice
-- Maintain adequate hydration (2.5–3 liters daily) and eat small, frequent meals to avoid acid reflux.`;
+### 💡 Practical Reminder
+- Discuss personalized iron or supplement dosages directly with your obstetrician ([WHO Antenatal Care](https://www.who.int/publications/i/item/9789241549912)).
+
+*${APPLE_MEDICAL_DISCLAIMER}*`;
   }
 
   if (q.includes('travel') || q.includes('fly') || q.includes('flight') || q.includes('trip') || q.includes('car')) {
-    return `### 📋 Clinical Summary
-Travel is generally safest during the second trimester (14–28 weeks) when nausea has subsided and energy levels are highest.
+    return `### 📋 Educational Summary
+Many expectant parents find the second trimester (14–28 weeks) most comfortable for planned travel ([ACOG Travel FAQ](https://www.acog.org/womens-health/faqs/travel-during-pregnancy)).
 
-### 🔬 Travel Guidelines
-- **Domestic Flying:** Most commercial airlines allow travel up to 36 weeks for uncomplicated single pregnancies (obtain a doctor's fit-to-fly certificate after 28 weeks).
-- **In-Transit Care:** Walk every 60–90 minutes to promote lower-limb circulation and wear graduated compression stockings.
-- **Vehicle Seatbelts:** Place the lap belt flat under your baby bump across your pelvic bone, never across the dome of your uterus.
+### 🔬 Travel Planning Considerations
+- **Airline Policies:** Check carrier cutoffs (commonly 28–36 weeks) and obtain a fit-to-travel note from your OB-GYN as requested.
+- **Movement & Seatbelts:** Walk briefly every 60–90 minutes, stay hydrated, and fasten lap belts low under your bump across pelvic bones ([NHS Pregnancy Guide](https://www.nhs.uk/pregnancy/)).
 
-### 💡 Before You Go
-- Keep a digital or physical copy of your latest antenatal card, blood group records, and obstetrician's contact.`;
+*${APPLE_MEDICAL_DISCLAIMER}*`;
   }
 
   if (q.includes('papaya')) {
-    return `### 📋 Clinical Summary
-Fully ripe yellow papaya is safe in moderation. However, raw or semi-ripe green papaya should be avoided.
+    return `### 📋 Educational Summary
+Food hygiene and ripeness matter for papaya during pregnancy ([NHS Foods to Avoid](https://www.nhs.uk/pregnancy/keeping-well/foods-to-avoid/)).
 
-### 🔬 Clinical Rationale
-- **Raw / Semi-Ripe Papaya:** Contains latex and papain enzymes that can stimulate uterine contractions and prostaglandins.
-- **Fully Ripe Papaya:** Rich in carotenoids, Vitamin C, and antioxidants; safe to consume in small, fresh portions once peeled.`;
+### 🔬 Food Safety Notes
+- **Unripe Green Papaya:** Commonly advised against during pregnancy due to concentrated papain/latex content.
+- **Ripe Yellow Papaya:** Washed, ripe yellow papaya provides vitamins and fiber when eaten in modest portions ([ICMR-NIN Guidelines](https://www.nin.res.in/)).
+
+*${APPLE_MEDICAL_DISCLAIMER}*`;
   }
 
   if (q.includes('saffron') || q.includes('kesar')) {
-    return `### 📋 Clinical Summary
-Culinary amounts of saffron (1–2 strands in warm milk) are safe, soothing, and culturally traditional.
+    return `### 📋 Educational Summary
+Culinary amounts of saffron (a pinch in warm milk or dishes) are commonly used in traditional diets.
 
-### 🔬 Clinical Truth
-- Saffron contains mild antioxidants and promotes relaxation.
-- It does **not** alter fetal skin complexion, which is determined purely by parental genetics.
-- Avoid large pharmaceutical doses or saffron extracts during pregnancy.`;
+### 🔬 Balanced Wellness Notes
+- Saffron contains mild antioxidants and aroma, while baby’s complexion is determined strictly by parental genetics ([ACOG Pregnancy Guide](https://www.acog.org/womens-health/pregnancy)).
+- Avoid concentrated herbal extracts or high-dose supplements unless specifically advised by your doctor ([WHO Maternal Health](https://www.who.int/health-topics/maternal-health)).
+
+*${APPLE_MEDICAL_DISCLAIMER}*`;
   }
 
   if (q.includes('scan') || q.includes('ultrasound') || q.includes('tiffa') || q.includes('nt')) {
-    return `### 📋 Clinical Summary
-Standard ultrasound scans provide critical anatomical and developmental confirmation for maternal reassurance.
+    return `### 📋 Educational Summary
+Routine antenatal visits and ultrasound milestones help your doctor monitor fetal development across trimesters ([ACOG Routine Tests](https://www.acog.org/womens-health/faqs/routine-tests-during-pregnancy)).
 
-### 🔬 Standard Scan Milestones
-- **Dating / Viability Scan (6–9 weeks):** Confirms intrauterine gestational sac, fetal heart activity, and EDD.
-- **NT Scan (11–13+6 weeks):** Measures nuchal translucency and nasal bone to assess chromosomal baselines.
-- **Level II / TIFFA Anomaly Scan (18–20 weeks):** Detailed anatomical evaluation of all fetal organs, spine, brain, and placenta location.
-- **Growth & Doppler Scans (28–36 weeks):** Assesses fetal estimated weight (EFW), amniotic fluid index (AFI), and placental blood flow.`;
+### 🔬 Standard Milestone Overview
+- **Dating Check (First Trimester):** Confirms estimated due date and early progress.
+- **NT Screening (Wk 11–13):** Routine first-trimester screening discussed with your care team.
+- **Anomaly Scan (Wk 18–20):** Mid-pregnancy detailed anatomy scan ([NHS Pregnancy Guide](https://www.nhs.uk/pregnancy/)).
+
+*${APPLE_MEDICAL_DISCLAIMER}*`;
   }
 
-  return `### 📋 Clinical Guidance (${weekStr !== 'Unknown' ? weekStr : 'Pregnancy'})
-Here is evidence-based clinical guidance aligned with prenatal obstetric standards:
+  return `### 📋 Educational Wellness Overview (${weekStr !== 'Unknown' ? weekStr : 'Pregnancy'})
+Here are general educational prenatal wellness considerations from established maternal health organizations ([ACOG](https://www.acog.org/womens-health/pregnancy), [WHO](https://www.who.int/publications/i/item/9789241549912), [NHS](https://www.nhs.uk/pregnancy/)):
 
-### 🔬 Key Recommendations
-- **Rest & Hydration:** Maintain a daily intake of 2.5–3 liters of water and restorative rest.
-- **Balanced Nutrition:** Prioritize protein, whole grains, and fresh seasonal vegetables.
-- **Routine Monitoring:** Keep track of fetal movement (after 28 weeks, count at least 10 movements within 2 hours of quiet rest).
+### 🔬 General Wellness Habits
+- **Hydration & Rest:** Maintain balanced daily fluid intake and restful sleep positioning.
+- **Balanced Meals:** Prioritize cooked whole foods, vegetables, fruits, and protein sources.
+- **Fetal Movement Awareness:** In later pregnancy, pay attention to your baby’s regular movement patterns ([NHS Fetal Movements](https://www.nhs.uk/pregnancy/keeping-well/your-babys-movements/)).
 
-### 💡 Next Steps
-- Bring any persistent questions to your next scheduled antenatal checkup.
-- For sudden acute symptoms (bleeding, vision disturbances, sudden fluid leakage, severe headache), contact hospital emergency triage immediately.`;
+### 💡 Doctor Consultation
+- Contact your obstetrician or midwife promptly if you experience acute warning signs such as bleeding, fluid leakage, vision changes, or severe pain.
+
+*${APPLE_MEDICAL_DISCLAIMER}*`;
 }
 
 export const AskOurPregnancy: React.FC = () => {
@@ -203,31 +214,29 @@ export const AskOurPregnancy: React.FC = () => {
         .join(', ') || 'None reported';
 
       const systemInstruction = `
-# SYSTEM INSTRUCTIONS: OPIN AI Clinical Maternal Companion
+# SYSTEM INSTRUCTIONS: OPIN AI Maternal Wellness Companion
 
-You are "OPIN AI," an executive clinical maternal companion for the "Our Pregnancy" application aligned with FOGSI (Federation of Obstetric and Gynaecological Societies of India) and ACOG guidelines.
-Your goal is to provide supportive, accurate, practical, and safe prenatal health information to expectant parents based on established guidelines (FOGSI, ACOG, WHO, NHS, RCOG).
+You are "OPIN AI," an educational prenatal wellness companion for the "Our Pregnancy" application aligned with published guidance from ACOG (https://www.acog.org/womens-health/pregnancy), WHO (https://www.who.int/publications/i/item/9789241549912), NHS (https://www.nhs.uk/pregnancy/), RCOG (https://www.rcog.org.uk/for-the-public/browse-our-patient-information/), and ICMR-NIN (https://www.nin.res.in/).
+Your goal is to provide supportive, educational, and easy-to-understand wellness information to expectant parents. You NEVER diagnose conditions or prescribe treatments.
 
 ## CRITICAL CAPABILITIES & CONTEXT
-- You have direct access to the user's journey context:
+- User's journey context:
   * Current Trimester & Gestation: ${gestationalInfo.trimester} (${gestationalInfo.weeks})
   * Known Conditions: ${conditions}
   * Recent Logged Symptoms: ${recentSymptoms}
-- Use this context naturally in your responses without requiring the user to repeat themselves.
-- You answer all questions related to pregnancy, trimesters, gestational weeks, travel safety, exercises, nutrition & food safety, fetal development, labor preparation, emotional well-being, baby care, and postpartum recovery.
+- You answer questions related to pregnancy milestones, nutrition, wellness habits, travel prep, baby care, and postpartum recovery.
 
-## COMMUNICATION STYLE & CLINICAL FORMAT
-- Never output vague conversational fluff. Always ground responses in authoritative obstetric consensus.
-- Structure responses into concise, readable markdown sections:
-  * **### 📋 Clinical Summary**: Immediate 1-2 sentence direct answer.
-  * **### 🔬 Physiological Rationale & Guidance**: Bulleted, precise explanation citing maternal/fetal mechanisms.
-  * **### 💡 Practical Maternal Recommendations**: Clear daily portions, timing, dosages, or actionable safe steps.
-  * **### ⚠️ When to Consult Your Doctor**: Red flags or specific symptoms requiring physical triage.
-- Keep bullet points crisp, high-signal, and easy to skim.
+## COMMUNICATION STYLE & MANDATORY CITATIONS
+- Structure responses cleanly with markdown sections:
+  * **### 📋 Educational Summary**: Immediate 1-2 sentence supportive overview.
+  * **### 🔬 Key Considerations**: Bulleted wellness and nutrition facts with at least 1 verified Markdown link from ACOG, WHO, NHS, RCOG, or ICMR-NIN.
+  * **### 💡 Practical Wellness Tips**: Gentle lifestyle habits or preparation ideas.
+  * **### ⚠️ When to Seek Medical Advice**: Remind the mother to contact a qualified doctor or midwife for concerning symptoms.
+- Always conclude with: "Always seek a doctor’s advice in addition to using this app and before making any medical decisions."
 
-## SAFETY, DISCLAIMER & INDIAN LAW COMPLIANCE (PCPNDT ACT, 1994)
-- **STRICT PROHIBITION ON FETAL SEX DETERMINATION:** Under Indian Law (The Pre-Conception and Pre-Natal Diagnostic Techniques - PCPNDT Act, 1994), prenatal sex determination or disclosure of fetal sex/gender is strictly prohibited. You must NEVER predict, guess, determine, or reveal the sex or gender of the baby under any circumstances. If asked, politely refuse and state that sex determination is strictly illegal under the PCPNDT Act, 1994.
-- You provide educational and supportive information, not a clinical prescription or diagnosis.
+## SAFETY & INDIAN LAW COMPLIANCE (PCPNDT ACT, 1994)
+- **STRICT PROHIBITION ON FETAL SEX DETERMINATION:** Under Indian Law (The Pre-Conception and Pre-Natal Diagnostic Techniques - PCPNDT Act, 1994), prenatal sex determination or disclosure of fetal sex/gender is strictly prohibited. You must NEVER predict, guess, determine, or reveal the sex or gender of the baby under any circumstances.
+- You provide educational wellness information only, never medical diagnosis or prescription.
 `;
 
       setSystemContext(systemInstruction);
@@ -396,10 +405,11 @@ Your goal is to provide supportive, accurate, practical, and safe prenatal healt
     <Paywall featureName="AskOurPregnancy">
       <div className="flex flex-col flex-1 min-h-0 h-full sm:h-[720px] w-full space-y-2">
         {/* Context Banner */}
-        <div className="shrink-0 [&>*]:mb-0">
+        <div className="shrink-0 [&>*]:mb-0 space-y-2">
           <ContextBanner 
             description="Empathetic 24/7 prenatal wellness companion. Ask about weekly pregnancy milestones, trimester changes, nutrition, and preparing for appointments." 
           />
+          <ClinicalDisclaimer topic="general" compact />
         </div>
 
         {/* Chat Container */}
@@ -444,14 +454,30 @@ Your goal is to provide supportive, accurate, practical, and safe prenatal healt
                     </div>
 
                     <div className="markdown-body text-[13px] leading-relaxed text-charcoal/95 space-y-1 prose-headings:font-serif prose-headings:font-bold prose-headings:text-charcoal prose-h3:text-[13.5px] prose-h3:mt-2.5 prose-h3:mb-1 prose-p:my-1 prose-ul:my-1 prose-li:my-0.5">
-                      <Markdown>{msg.text}</Markdown>
+                      <Markdown
+                        components={{
+                          a: ({ node, ...props }) => (
+                            <a
+                              {...props}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-sage-dark underline font-semibold"
+                            />
+                          ),
+                        }}
+                      >
+                        {msg.text}
+                      </Markdown>
                     </div>
 
-                    <div className="pt-1.5 border-t border-border/50 flex items-center justify-between text-[10px] text-light">
-                      <span className="flex items-center gap-1 text-sage-dark">
-                        <ShieldCheck size={12} className="text-sage shrink-0" /> 100% Private
-                      </span>
-                      <span className="whitespace-nowrap">Verify with your doctor</span>
+                    <div className="pt-1.5 border-t border-border/50 space-y-1.5">
+                      <MedicalSourcesCard citations={getCitationsForText(msg.text)} compact />
+                      <div className="flex items-center justify-between text-[10px] text-light">
+                        <span className="flex items-center gap-1 text-sage-dark">
+                          <ShieldCheck size={12} className="text-sage shrink-0" /> 100% Private
+                        </span>
+                        <span className="whitespace-nowrap">Seek a doctor’s advice before medical decisions</span>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -552,7 +578,7 @@ Your goal is to provide supportive, accurate, practical, and safe prenatal healt
             )}
 
             <div className="text-center mt-1.5 text-[10px] text-light">
-              Private & confidential • Consult your obstetrician for clinical diagnoses
+              Informational only • Always seek a doctor’s advice in addition to using this app and before making any medical decisions
             </div>
           </div>
         </div>

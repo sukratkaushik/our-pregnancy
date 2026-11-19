@@ -4,6 +4,7 @@ import { POSTPARTUM_TASKS } from '../../data';
 import { Task } from '../../types';
 import { TaskList } from '../TaskItem';
 import { ContextBanner } from '../ContextBanner';
+import { ClinicalDisclaimer } from '../ClinicalDisclaimer';
 import { triggerHaptic } from '../../utils/nativeBridge';
 import { Plus, Minus } from 'lucide-react';
 
@@ -86,6 +87,7 @@ export const Postpartum: React.FC<{ filterTasks: (t: Task[]) => Task[] }> = ({ f
   return (
     <div className="animate-in fade-in duration-300">
         <ContextBanner description="The fourth trimester and beyond — what to expect and prepare for after birth." />
+        <ClinicalDisclaimer topic="postpartum" compact />
 
         {/* Collapsible Educational Guidance Boxes */}
         <div className="space-y-2.5 mb-5">

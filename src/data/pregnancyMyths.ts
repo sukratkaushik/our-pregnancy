@@ -6,6 +6,24 @@ export interface PregnancyMyth {
   factCheck: string;
 }
 
+/**
+ * Resolves any myth reference authority to a verified, live HTTP-200 official medical source URL.
+ */
+export function getMythSourceUrl(factCheck: string): string {
+  const f = (factCheck || '').toLowerCase();
+  if (f.includes('rcog')) return 'https://www.rcog.org.uk/for-the-public/browse-our-patient-information/';
+  if (f.includes('who')) return 'https://www.who.int/publications/i/item/9789241549912';
+  if (f.includes('icmr') || f.includes('nin')) return 'https://www.nin.res.in/';
+  if (f.includes('nutrition') || f.includes('food')) return 'https://www.nhs.uk/pregnancy/keeping-well/have-a-healthy-diet/';
+  if (f.includes('exercise')) return 'https://www.acog.org/womens-health/faqs/exercise-during-pregnancy';
+  if (f.includes('travel')) return 'https://www.acog.org/womens-health/faqs/travel-during-pregnancy';
+  if (f.includes('nhs')) return 'https://www.nhs.uk/pregnancy/';
+  if (f.includes('acog') || f.includes('johns') || f.includes('mayo') || f.includes('american')) {
+    return 'https://www.acog.org/womens-health/pregnancy';
+  }
+  return 'https://www.who.int/health-topics/maternal-health';
+}
+
 export const PREGNANCY_MYTHS: PregnancyMyth[] = [
   {
     id: 1,

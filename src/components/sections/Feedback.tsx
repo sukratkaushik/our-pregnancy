@@ -58,7 +58,7 @@ export const FEATURE_CATEGORIES = [
     options: [
       { id: 'Govt Maternity Schemes', label: 'Govt Maternity Schemes (PMMVY, JSY)' },
       { id: 'Medical Reports Locker', label: 'Medical Reports Locker (AES-256)' },
-      { id: 'Vaccines & Schedule', label: 'Vaccines & Clinical Schedule' },
+      { id: 'Vaccines & Schedule', label: 'Visits & Milestones Guide' },
     ]
   },
   {

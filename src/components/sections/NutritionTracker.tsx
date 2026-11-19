@@ -4,6 +4,7 @@ import { db } from '../../db';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { v4 as uuidv4 } from 'uuid';
 import { ContextBanner } from '../ContextBanner';
+import { ClinicalDisclaimer } from '../ClinicalDisclaimer';
 import { 
   Pill, 
   Info, 
@@ -195,6 +196,7 @@ export const NutritionTracker: React.FC = () => {
           </div>
         }
       />
+      <ClinicalDisclaimer topic="nutrition" compact />
 
       {/* Daily Supplements Section */}
       <div className="bg-white border border-border/80 rounded-2xl shadow-xs overflow-hidden">

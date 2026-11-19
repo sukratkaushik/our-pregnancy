@@ -508,7 +508,7 @@ export const VitalsTracker: React.FC = () => {
       />
 
       {/* Clinical Safety Disclaimer */}
-      <ClinicalDisclaimer />
+      <ClinicalDisclaimer topic="bloodPressure" />
 
       {/* Main Container */}
       <div className="bg-white border border-border/80 rounded-2xl shadow-xs overflow-hidden">
@@ -1075,10 +1075,19 @@ export const VitalsTracker: React.FC = () => {
           </div>
           <div className="space-y-1">
             <span className="text-[10.5px] font-bold uppercase tracking-wider text-sage-dark bg-sage/15 px-2 py-0.5 rounded-full">
-              Maternal Health Care Protocol
+              Blood Pressure Reference (ACOG)
             </span>
             <p className="text-[13px] text-charcoal leading-relaxed font-normal">
-              A blood pressure reading of <strong className="text-charcoal font-semibold">≥140/90 mmHg</strong> warrants clinical evaluation for gestational hypertension or pre-eclampsia. Free checks are available at all primary health centers (PHCs) and on the 9th of every month under PMSMA. If you experience headache, visual changes, or BP ≥160/110, call 108 immediately.
+              Per{' '}
+              <a
+                href="https://www.acog.org/womens-health/faqs/preeclampsia-and-high-blood-pressure-during-pregnancy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-sage-dark underline underline-offset-2"
+              >
+                ACOG guidance
+              </a>
+              , a blood pressure reading of <strong className="text-charcoal font-semibold">≥140/90 mmHg</strong> should be discussed promptly with your prenatal care provider for gestational hypertension or preeclampsia evaluation. If you experience severe headache, visual changes, or BP ≥160/110, contact your doctor or local emergency services immediately (108 / 911 / 112). Always seek a doctor&apos;s advice in addition to using this app and before making any medical decisions.
             </p>
           </div>
         </div>

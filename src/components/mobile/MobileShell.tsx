@@ -219,7 +219,7 @@ export const MobileShell: React.FC = () => {
       <main
         ref={mainScrollRef}
         className={`flex-1 ${
-          activeToolId === 'askourpregnancy'
+          activeToolId === 'askourpregnancy' && Boolean(state.isPremium || state.planTier === 'premium' || state.isAdmin)
             ? 'overflow-hidden flex flex-col pb-1'
             : 'overflow-y-auto overscroll-contain'
         } px-3 xs:px-3.5 sm:px-4 pt-2.5 max-w-lg mx-auto w-full custom-scrollbar`}
@@ -228,7 +228,7 @@ export const MobileShell: React.FC = () => {
         {activeToolId ? (
           /* Tool Detail View */
           <div className={`animate-in fade-in duration-150 ${
-            activeToolId === 'askourpregnancy'
+            activeToolId === 'askourpregnancy' && Boolean(state.isPremium || state.planTier === 'premium' || state.isAdmin)
               ? 'flex-1 min-h-0 flex flex-col'
               : 'space-y-4 pb-28'
           }`}>
@@ -267,7 +267,7 @@ export const MobileShell: React.FC = () => {
             </div>
 
             {/* Tool Body - direct clean rendering without squishing into duplicate box */}
-            <div className={`w-full ${activeToolId === 'askourpregnancy' ? 'flex-1 min-h-0 flex flex-col pt-2' : ''}`}>
+            <div className={`w-full ${activeToolId === 'askourpregnancy' && Boolean(state.isPremium || state.planTier === 'premium' || state.isAdmin) ? 'flex-1 min-h-0 flex flex-col pt-2' : ''}`}>
               {renderActiveToolContent(activeToolId)}
             </div>
           </div>
@@ -364,10 +364,10 @@ export const MobileShell: React.FC = () => {
               <ShieldAlert size={26} />
             </div>
             <h3 className="font-serif font-bold text-critical text-[20px]">
-              Emergency SOS (108)
+              Emergency Guidance
             </h3>
             <p className="text-[13px] text-medium mt-1 leading-relaxed">
-              If you have sudden severe pain, heavy bleeding, vision blackouts, or breathing distress, call emergency services immediately.
+              If you have sudden severe pain, heavy bleeding, vision changes, or breathing distress, contact your hospital or local emergency services immediately.
             </p>
             <div className="mt-5 space-y-2.5">
               <a
@@ -376,15 +376,23 @@ export const MobileShell: React.FC = () => {
                 className="w-full py-3 bg-critical text-white rounded-xl font-bold text-[14px] flex items-center justify-center gap-2 shadow-md hover:opacity-95"
               >
                 <Phone size={18} />
-                <span>Call 108 Ambulance</span>
+                <span>Call Emergency Services (108 — India)</span>
               </a>
-              <a
-                href="tel:+919876543210"
-                onClick={() => triggerHaptic('light')}
-                className="w-full py-2.5 bg-cream border border-border text-charcoal rounded-xl font-semibold text-[13px] flex items-center justify-center hover:bg-border/30"
-              >
-                Call Hospital Triage (+91 98765 43210)
-              </a>
+              {state.doctor?.phone ? (
+                <a
+                  href={`tel:${state.doctor.phone}`}
+                  onClick={() => triggerHaptic('light')}
+                  className="w-full py-2.5 bg-cream border border-border text-charcoal rounded-xl font-semibold text-[13px] flex items-center justify-center hover:bg-border/30"
+                >
+                  Call {state.doctor.name ? `Dr. ${state.doctor.name}` : 'Your OB-GYN'} ({state.doctor.phone})
+                </a>
+              ) : (
+                <div className="w-full py-2.5 px-3 bg-cream border border-border text-charcoal rounded-xl text-[12px] text-center leading-relaxed">
+                  International emergency numbers: <strong>911</strong> (US/CA) • <strong>112</strong> (EU) • <strong>999</strong> (UK)
+                  <br />
+                  <span className="text-medium">Add your OB-GYN&apos;s phone number in Profile for quick access.</span>
+                </div>
+              )}
             </div>
           </div>
         </div>

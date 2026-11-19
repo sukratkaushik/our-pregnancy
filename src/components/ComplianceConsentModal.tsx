@@ -143,7 +143,7 @@ export const ComplianceConsentModal: React.FC<ComplianceConsentModalProps> = ({
                 {lang === 'hi' ? 'मातृत्व सुरक्षा एवं डेटा सहमति' : 'Maternal Care & Data Consent'}
               </h2>
               <p className="text-[12px] text-charcoal/60 font-medium">
-                {lang === 'hi' ? 'DPDP अधिनियम 2023 और CDSCO दिशानिर्देश' : 'Compliance with DPDP Act 2023 & CDSCO'}
+                {lang === 'hi' ? 'सूचनात्मक और गोपनीयता नीति' : 'Informational Scope & Privacy Policy'}
               </p>
             </div>
           </div>
@@ -173,7 +173,7 @@ export const ComplianceConsentModal: React.FC<ComplianceConsentModalProps> = ({
               </h4>
               <p className="text-[11px] sm:text-xs text-amber-800/90 leading-normal">
                 {lang === 'en'
-                  ? 'Our Pregnancy is an educational wellness companion designed for information and healthy lifestyle tracking. It does NOT provide medical diagnosis, clinical treatment, or prescriptions. Always seek the advice of your obstetrician, gynecologist (OB-GYN), or qualified healthcare professional.'
+                  ? 'Our Pregnancy is an educational pregnancy milestone & wellness companion for informational tracking only. It does NOT provide medical diagnosis, clinical treatment, or prescriptions. Always seek a doctor’s or midwife’s advice in addition to using this app and before making any medical decisions.'
                   : 'अवर प्रेग्नेंसी एक मातृत्व कल्याण और शैक्षिक ऐप है। यह किसी भी प्रकार का चिकित्सीय निदान, उपचार या डॉक्टरी नुस्खा प्रदान नहीं करता है। चिकित्सीय निर्णयों के लिए हमेशा अपने स्त्री रोग विशेषज्ञ (Gynecologist) से सलाह लें।'}
               </p>
             </div>
@@ -199,11 +199,11 @@ export const ComplianceConsentModal: React.FC<ComplianceConsentModalProps> = ({
             <HeartPulse className="w-5 h-5 text-rose-600 flex-shrink-0 mt-0.5" />
             <div className="space-y-1">
               <h4 className="font-bold text-rose-900 text-xs sm:text-sm">
-                {lang === 'en' ? 'Emergency Protocol: Call 108' : 'आपातकालीन सहायता: 108 पर कॉल करें'}
+                {lang === 'en' ? 'Emergency Guidance' : 'आपातकालीन सहायता'}
               </h4>
               <p className="text-[11px] sm:text-xs text-rose-800/90 leading-normal">
                 {lang === 'en'
-                  ? 'If experiencing severe symptoms (abnormal bleeding, acute abdominal pain, lack of fetal movements), do not wait for app data. Contact your hospital or call 108 immediately.'
+                  ? 'If you experience severe symptoms (heavy bleeding, acute abdominal pain, vision changes, or reduced baby movements), do not rely on this app. Contact your hospital or call local emergency services immediately (108 in India, 911 in US/Canada, 112 in EU, 999 in UK).'
                   : 'यदि आपको गंभीर लक्षण (अधिक रक्तस्राव, तेज पेट दर्द, शिशु की हलचल में कमी) महसूस हो, तो ऐप की प्रतीक्षा न करें। तुरंत अपने डॉक्टर से संपर्क करें या 108 डायल करें।'}
               </p>
             </div>

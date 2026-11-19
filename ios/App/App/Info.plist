@@ -41,15 +41,19 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Our Pregnancy requires camera access to scan prenatal food ingredients and take photos of medical prescriptions and lab reports.</string>
+	<string>Our Pregnancy uses the camera to scan food product barcodes and take photos of meals or personal keepsake notes that you choose to save.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Our Pregnancy uses Face ID / Touch ID to securely lock and protect your personal maternal health diary and medical records.</string>
+	<string>Our Pregnancy uses Face ID or Touch ID to unlock and protect your personal pregnancy journal and files stored on this device.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Our Pregnancy reads heart rate, blood pressure, weight, and step data from Apple Health to display your prenatal vitals.</string>
+	<string>Our Pregnancy reads heart rate, blood pressure, weight, and step data from Apple Health to display your prenatal wellness trends alongside your journal.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Our Pregnancy can record pregnancy weight logs to Apple Health.</string>
+	<string>Our Pregnancy can record your logged pregnancy weight entries to Apple Health with your permission.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Our Pregnancy only requests microphone access if you use voice dictation inside personal journal fields.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Our Pregnancy requires photo library access to upload ultrasound scans and lab reports to your private medical vault.</string>
+	<string>Our Pregnancy uses your photo library only when you choose to attach milestone photos, meal images, or personal documents to your private journal vault.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Our Pregnancy uses speech recognition only if you choose to dictate notes or questions hands-free.</string>
 	<key>NSUserNotificationsUsageDescription</key>
 	<string>Our Pregnancy sends reminders for prenatal vitamins, kick counting sessions, and hydration.</string>
 	<key>UIApplicationSceneManifest</key>

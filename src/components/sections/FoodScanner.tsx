@@ -323,7 +323,7 @@ export const FoodScanner: React.FC = () => {
           safetyLevel: (rawData.safetyLevel as 'SAFE' | 'CAUTION' | 'AVOID') || (rawData.isSafeForPregnancy ? 'SAFE' : 'AVOID'),
           isSafeForPregnancy: rawData.isSafeForPregnancy ?? true,
           hazardWarning: rawData.hazardWarning || '',
-          clinicalRationale: rawData.clinicalRationale || 'Evaluated against ICMR-NIN & FOGSI maternal nutrition baselines.',
+          clinicalRationale: rawData.clinicalRationale || 'General nutrition estimate based on public dietary references (ICMR-NIN & NHS).',
           trimesterAdvice: rawData.trimesterAdvice || 'Ensure adequate hydration and balanced portioning with your healthcare plan.',
           sourceType: 'photo'
         };
@@ -969,7 +969,7 @@ export const FoodScanner: React.FC = () => {
           safetyLevel: (rawData.safetyLevel as 'SAFE' | 'CAUTION' | 'AVOID') || (rawData.isSafeForPregnancy ? 'SAFE' : 'AVOID'),
           isSafeForPregnancy: rawData.isSafeForPregnancy ?? true,
           hazardWarning: rawData.hazardWarning || '',
-          clinicalRationale: rawData.clinicalRationale || 'Calculated using ICMR-NIN nutritional composition and FOGSI guidelines.',
+          clinicalRationale: rawData.clinicalRationale || 'General nutrition estimate based on public dietary references (ICMR-NIN & NHS).',
           trimesterAdvice: rawData.trimesterAdvice || 'Ensure balanced portioning and drink adequate water.',
           sourceType: 'text'
         });
@@ -1090,8 +1090,8 @@ export const FoodScanner: React.FC = () => {
           description="Snap a photo, scan a packaged barcode across 3,000,000+ items worldwide, or describe your meal for instant maternal safety, macro breakdown, and trimester micronutrients." 
         />
 
-        {/* Clinical Safety Disclaimer */}
-        <ClinicalDisclaimer className="mb-4" />
+        {/* Clinical Safety Disclaimer + Verified Nutrition Citations */}
+        <ClinicalDisclaimer topic="nutrition" className="mb-4" />
 
         {/* Multimodal Mode Selector Tabs (Sleek Material 3 Segmented Control) */}
         <div className="w-full bg-[#EFECE6] dark:bg-stone-800/90 p-1.5 rounded-2xl border border-stone-200/90 dark:border-stone-700/60 shadow-inner grid grid-cols-3 gap-1.5 mb-5 select-none">
@@ -1519,7 +1519,25 @@ export const FoodScanner: React.FC = () => {
               <div className="p-3.5 rounded-2xl bg-sage-pale/35 border border-sage/25 text-[12px] text-sage-dark flex items-start gap-2.5 shadow-3xs">
                 <ShieldCheck size={16} className="shrink-0 mt-0.5 text-sage" />
                 <span className="leading-relaxed font-medium">
-                  Instant clinical verification across <strong>3,000,000+ packaged items worldwide</strong>. Automatically checks manufacturer ingredients, unpasteurized dairy risks, excessive sodium, hidden sugars, and pregnancy safety.
+                  Instant ingredient &amp; nutrition reference across <strong>3,000,000+ packaged items worldwide</strong> (powered by{' '}
+                  <a
+                    href="https://world.openfoodfacts.org"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline font-bold hover:text-charcoal"
+                  >
+                    OpenFoodFacts
+                  </a>
+                  {' '}&amp;{' '}
+                  <a
+                    href="https://www.nhs.uk/pregnancy/keeping-well/foods-to-avoid/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline font-bold hover:text-charcoal"
+                  >
+                    NHS Foods Guide
+                  </a>
+                  ). Checks label ingredients, unpasteurized dairy risks, sodium, and sugars for educational reference.
                 </span>
               </div>
             </div>
@@ -1653,7 +1671,7 @@ export const FoodScanner: React.FC = () => {
               <div className="w-full min-w-0">
                 <div className="flex items-center gap-2 mb-1.5 flex-wrap">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-sage-dark px-2.5 py-0.5 rounded-full bg-sage/15 border border-sage/20">
-                    {result.sourceType === 'barcode' ? 'Packaged Food Database (3M+ Items)' : 'Clinical AI Vision'}
+                    {result.sourceType === 'barcode' ? 'Packaged Food Database (3M+ Items)' : 'AI Meal Nutrition Estimate'}
                   </span>
                   {result.brandName && (
                     <span className="text-[12px] font-medium text-light">• {result.brandName}</span>
@@ -1724,7 +1742,7 @@ export const FoodScanner: React.FC = () => {
                 </p>
                 {result.clinicalRationale && (
                   <p className="text-[12px] font-medium mt-2 pt-2 border-t border-black/10 opacity-80">
-                    <strong>Clinical Context:</strong> {result.clinicalRationale}
+                    <strong>Nutrition Notes:</strong> {result.clinicalRationale}
                   </p>
                 )}
               </div>
@@ -1799,9 +1817,14 @@ export const FoodScanner: React.FC = () => {
                 <h4 className="text-[12px] font-bold tracking-[1.2px] uppercase text-sage-dark flex items-center gap-1.5">
                   <Sparkles size={15} /> Prenatal Micronutrient Density
                 </h4>
-                <span className="text-[11px] font-semibold text-sage-dark bg-white dark:bg-stone-900 px-2.5 py-0.5 rounded-full border border-sage/20">
-                  FOGSI Standards
-                </span>
+                <a
+                  href="https://www.nhs.uk/pregnancy/keeping-well/have-a-healthy-diet/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[11px] font-semibold text-sage-dark bg-white dark:bg-stone-900 px-2.5 py-0.5 rounded-full border border-sage/20 underline underline-offset-2"
+                >
+                  NHS &amp; ICMR-NIN Guide ↗
+                </a>
               </div>
 
               <div className="space-y-2.5">
@@ -2105,7 +2128,7 @@ export const FoodScanner: React.FC = () => {
                 <div className="p-3.5 rounded-2xl bg-sage-pale/40 border border-sage/25 text-[12px] text-sage-dark space-y-1">
                   <div className="font-bold flex items-center gap-1.5 text-sage-dark">
                     <ShieldCheck size={15} className="text-sage" />
-                    <span>Maternal Clinical Status: {selectedScanLog.safetyLevel}</span>
+                    <span>Pregnancy Food Guide: {selectedScanLog.safetyLevel}</span>
                   </div>
                   <p className="text-charcoal/80 text-[11.5px] leading-relaxed">
                     {selectedScanLog.safetyLevel === 'AVOID'

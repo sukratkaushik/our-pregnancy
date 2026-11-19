@@ -4,6 +4,7 @@ import { db } from '../../db';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { v4 as uuidv4 } from 'uuid';
 import { ContextBanner } from '../ContextBanner';
+import { ClinicalDisclaimer } from '../ClinicalDisclaimer';
 import { 
   Droplets, 
   Plus, 
@@ -119,6 +120,7 @@ export const HydrationTracker: React.FC = () => {
           </>
         }
       />
+      <ClinicalDisclaimer topic="nutrition" compact />
 
       {streak >= 3 && (
         <div className="bg-tulsi-light/70 border border-sage/30 text-sage-dark p-2.5 rounded-xl flex items-center justify-center gap-2 shadow-2xs font-semibold text-[13px]">

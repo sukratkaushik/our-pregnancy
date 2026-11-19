@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { usePlanner } from '../store';
 import { 
   Bot, 
@@ -20,7 +20,12 @@ import { navigate } from '../utils/navigation';
 import { triggerHaptic, getPlatform } from '../utils/nativeBridge';
 import { getLocalMonetizationConfig } from '../utils/monetizationConfig';
 import { getProPricing, PRO_PROMO_MONTHLY_PRICE } from '../utils/proPricing';
-import { purchaseProSubscription, restorePurchases } from '../utils/revenueCatService';
+import {
+  fetchProSubscriptionProduct,
+  purchaseProSubscription,
+  restorePurchases,
+  ResolvedStoreSubscription
+} from '../utils/revenueCatService';
 import { auth, updateUserSubscription } from '../firebase';
 import { RotateCcw, ExternalLink } from 'lucide-react';
 import { CrossPlatformUpgradeModal } from './CrossPlatformUpgradeModal';
@@ -169,6 +174,8 @@ export const Paywall: React.FC<PaywallProps> = ({ children, featureName }) => {
 
   const [iosNotice, setIosNotice] = useState<{ type: 'error' | 'success'; message: string } | null>(null);
   const [isRestoringIos, setIsRestoringIos] = useState(false);
+  const [isLoadingStore, setIsLoadingStore] = useState(false);
+  const [resolvedSub, setResolvedSub] = useState<ResolvedStoreSubscription | null>(null);
 
   const iosConfig = getLocalMonetizationConfig();
   const currentPlatform = getPlatform();
@@ -178,6 +185,31 @@ export const Paywall: React.FC<PaywallProps> = ({ children, featureName }) => {
 
   const planTier = state.planTier || (state.isPremium ? 'premium' : 'free');
   const hasAccess = checkAccess(planTier, featureName, state.isAdmin);
+
+  const loadNativeStoreProduct = async () => {
+    if (!isNativeMobile) return;
+    setIsLoadingStore(true);
+    const { subscription, error } = await fetchProSubscriptionProduct();
+    if (subscription) {
+      setResolvedSub(subscription);
+      setIosNotice(null);
+    } else if (error) {
+      setIosNotice({ type: 'error', message: error });
+    }
+    setIsLoadingStore(false);
+  };
+
+  useEffect(() => {
+    if (isNativeMobile && !hasAccess) {
+      loadNativeStoreProduct();
+    }
+  }, [isNativeMobile, hasAccess]);
+
+  const regularPriceLabel = resolvedSub?.priceString || `$${iosConfig.regularPriceUsd.toFixed(2)}`;
+  const hasIntroOffer = resolvedSub ? Boolean(resolvedSub.introPriceString) : true;
+  const introPriceLabel = resolvedSub?.introPriceString || `$${iosConfig.introPriceUsd.toFixed(2)}`;
+  const introMonths = resolvedSub?.introCycles || (isAndroid ? 3 : 12);
+  const ctaPriceLabel = hasIntroOffer ? introPriceLabel : regularPriceLabel;
 
   if (hasAccess) {
     return <>{children}</>;
@@ -197,7 +229,7 @@ export const Paywall: React.FC<PaywallProps> = ({ children, featureName }) => {
     triggerHaptic('medium');
 
     try {
-      const res = await purchaseProSubscription();
+      const res = await purchaseProSubscription(resolvedSub);
       if (res.success) {
         updateState({ isPremium: true, planTier: 'premium' });
         if (auth.currentUser?.uid) {
@@ -369,10 +401,21 @@ export const Paywall: React.FC<PaywallProps> = ({ children, featureName }) => {
         {/* Pricing Card */}
         <div className="bg-white border border-border/80 rounded-2xl shadow-2xs p-5 sm:p-6 space-y-4">
           {iosNotice && (
-            <div className={`p-3 rounded-xl text-[13px] text-center font-medium ${
+            <div className={`p-3 rounded-xl text-[13px] text-center font-medium space-y-2 ${
               iosNotice.type === 'success' ? 'bg-green-50 border border-green-200 text-green-700' : 'bg-red-50 border border-red-200 text-red-700'
             }`}>
-              {iosNotice.message}
+              <p>{iosNotice.message}</p>
+              {iosNotice.type === 'error' && (
+                <button
+                  type="button"
+                  onClick={loadNativeStoreProduct}
+                  disabled={isLoadingStore || isProcessing}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-900 text-[11.5px] font-bold cursor-pointer"
+                >
+                  <RotateCcw className={`w-3 h-3 ${isLoadingStore ? 'animate-spin' : ''}`} />
+                  <span>{isLoadingStore ? 'Retrying...' : 'Retry Store Connection'}</span>
+                </button>
+              )}
             </div>
           )}
 
@@ -382,17 +425,27 @@ export const Paywall: React.FC<PaywallProps> = ({ children, featureName }) => {
                 Monthly Pro Pass
               </span>
               <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-2xl font-bold text-charcoal font-sans">${iosConfig.introPriceUsd.toFixed(2)}</span>
-                <span className="text-[13px] text-light line-through font-medium">${iosConfig.regularPriceUsd.toFixed(2)}</span>
+                <span className="text-2xl font-bold text-charcoal font-sans">
+                  {isLoadingStore ? '...' : ctaPriceLabel}
+                </span>
+                {hasIntroOffer && !isLoadingStore && (
+                  <span className="text-[13px] text-light line-through font-medium">{regularPriceLabel}</span>
+                )}
                 <span className="text-[12px] text-medium font-medium">/ month</span>
               </div>
               <p className="text-[11px] text-medium mt-0.5">
-                {isAndroid ? 'Renews monthly • Cancel anytime in Google Play Subscriptions' : 'Renews monthly • Cancel anytime'}
+                {hasIntroOffer
+                  ? `Intro rate for ${introMonths} months, then ${regularPriceLabel}/mo • Cancel anytime`
+                  : isAndroid
+                  ? 'Renews monthly • Cancel anytime in Google Play Subscriptions'
+                  : 'Renews monthly • Cancel anytime in Apple ID Settings'}
               </p>
             </div>
-            <span className="bg-neutral-900 text-amber-300 text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm">
-              Save {iosConfig.discountPercentage}%
-            </span>
+            {hasIntroOffer && (
+              <span className="bg-neutral-900 text-amber-300 text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm">
+                Save {iosConfig.discountPercentage}%
+              </span>
+            )}
           </div>
 
           <button
@@ -409,7 +462,7 @@ export const Paywall: React.FC<PaywallProps> = ({ children, featureName }) => {
             ) : (
               <>
                 <Sparkles className="w-4 h-4 text-amber-300" />
-                <span>Subscribe for ${iosConfig.introPriceUsd.toFixed(2)} / month</span>
+                <span>{isLoadingStore ? 'Loading pricing...' : `Subscribe for ${ctaPriceLabel} / month`}</span>
               </>
             )}
           </button>
@@ -427,11 +480,11 @@ export const Paywall: React.FC<PaywallProps> = ({ children, featureName }) => {
           <div className="border-t border-border pt-3 text-[11px] text-light space-y-1.5 text-center leading-relaxed">
             {isAndroid ? (
               <p>
-                Subscription automatically renews for ${iosConfig.introPriceUsd.toFixed(2)}/month for the first 3 months (then ${iosConfig.regularPriceUsd.toFixed(2)}/month) unless canceled before the end of the current billing cycle. Cancel anytime in Google Play Subscriptions.
+                Payment is charged to your Google Play account at confirmation. {hasIntroOffer ? `Introductory offer: ${introPriceLabel}/month for the first ${introMonths} months, then automatically renews at ${regularPriceLabel}/month` : `Automatically renews at ${regularPriceLabel}/month`} unless canceled before the end of the current billing cycle in Google Play Subscriptions.
               </p>
             ) : (
               <p>
-                Subscription automatically renews for ${iosConfig.introPriceUsd.toFixed(2)}/month unless canceled at least 24 hours before the end of the current billing cycle in your Apple ID Account Settings.
+                Payment is charged to your Apple ID account at confirmation of purchase. {hasIntroOffer ? `Introductory offer: ${introPriceLabel}/month for the first ${introMonths} months for eligible new subscribers, then automatically renews at ${regularPriceLabel}/month` : `Automatically renews at ${regularPriceLabel}/month`} unless canceled at least 24 hours before the end of the current period in your Apple ID Account Settings.
               </p>
             )}
             <div className="flex flex-wrap items-center justify-center gap-3 text-medium pt-1">
@@ -449,7 +502,12 @@ export const Paywall: React.FC<PaywallProps> = ({ children, featureName }) => {
                   <span>•</span>
                 </>
               )}
-              <a href="https://ourpregnancy.in/terms" target="_blank" rel="noreferrer" className="underline hover:text-charcoal">
+              <a
+                href={isAndroid ? 'https://ourpregnancy.in/terms' : 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'}
+                target="_blank"
+                rel="noreferrer"
+                className="underline hover:text-charcoal"
+              >
                 Terms of Use (EULA)
               </a>
               <span>•</span>

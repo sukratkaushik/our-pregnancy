@@ -328,7 +328,25 @@ export const PregnancyTracker: React.FC = () => {
 
         {/* Disclaimer with link */}
         <p className="text-[11px] text-medium/70 leading-normal max-w-[500px] border-t border-charcoal/5 pt-3.5 mt-2 font-sans font-normal relative z-10">
-          *Growth reference based on Indian pediatric & fetal standards (GARBH-Ini / FOGSI). Parental genetics and nutrition naturally guide your baby&apos;s growth curve. Consult your OB-GYN ultrasound for definitive measurements.
+          *General fetal growth references adapted from{' '}
+          <a
+            href="https://www.acog.org/womens-health/faqs/how-your-fetus-grows-during-pregnancy"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sage-dark underline underline-offset-2 font-medium"
+          >
+            ACOG
+          </a>{' '}
+          and{' '}
+          <a
+            href="https://www.who.int/health-topics/maternal-health"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sage-dark underline underline-offset-2 font-medium"
+          >
+            WHO
+          </a>
+          . Parental genetics and nutrition naturally guide your baby&apos;s growth curve. Always seek a doctor&apos;s or midwife&apos;s advice in addition to using this app and before making any medical decisions.
         </p>
       </motion.div>
 

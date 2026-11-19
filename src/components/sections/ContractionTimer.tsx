@@ -243,11 +243,11 @@ export const ContractionTimer: React.FC = () => {
     <div className="space-y-4 animate-in fade-in duration-200">
       {/* Context Banner */}
       <ContextBanner 
-        description="5-1-1 Clinical Labor Rule Tracker • Surge interval log to record contraction duration and frequency with clinical precision." 
+        description="5-1-1 Labor Pattern Timer • Simple personal interval log to record contraction duration and frequency to share with your care team." 
       />
 
       {/* Clinical Safety Disclaimer */}
-      <ClinicalDisclaimer />
+      <ClinicalDisclaimer topic="labor" />
 
       {/* 1. Main Timer Hero Card */}
       <div className="bg-white border border-border/80 rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col items-center relative overflow-hidden">
@@ -366,9 +366,15 @@ export const ContractionTimer: React.FC = () => {
               5-1-1 Labor Rule Progress
             </h3>
           </div>
-          <span className="text-[10.5px] font-medium text-medium bg-cream px-2 py-0.5 rounded-full border border-border/60">
-            ACOG Standard
-          </span>
+          <a
+            href="https://www.acog.org/womens-health/faqs/how-to-tell-when-labor-begins"
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="text-[10.5px] font-medium text-sage-dark bg-cream px-2 py-0.5 rounded-full border border-border/60 underline underline-offset-2"
+          >
+            ACOG Guide ↗
+          </a>
         </div>
 
         <div className="grid grid-cols-3 gap-2 mb-3">

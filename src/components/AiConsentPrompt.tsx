@@ -100,7 +100,7 @@ export const AiConsentPrompt: React.FC<AiConsentPromptProps> = ({
             </p>
             <div className="flex items-center gap-1.5 mt-1.5 text-[11px] text-sage-dark dark:text-sage-light font-medium">
               <ShieldCheck size={13} className="shrink-0 text-sage" />
-              <span>FOGSI & HIPAA Aligned • Zero Data Retention • Confidential</span>
+              <span>Private &amp; Encrypted • Optional Third-Party AI Processing (Google Gemini) • Never Used to Train Public Models</span>
             </div>
           </div>
         </div>

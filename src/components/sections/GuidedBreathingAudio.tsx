@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { triggerHaptic } from '../../utils/nativeBridge';
 import { ContextBanner } from '../ContextBanner';
+import { ClinicalDisclaimer } from '../ClinicalDisclaimer';
 
 type BreathingTechniqueId = 'anulom-vilom' | '4-7-8' | 'box' | 'labor-wave';
 
@@ -62,7 +63,7 @@ const BREATHING_TECHNIQUES: BreathingTechnique[] = [
     tagline: 'Equal Flow Clarity & Composure',
     timingBadge: '4s Inhale • 4s Hold • 4s Exhale • 4s Hold',
     whyPractice: 'Upcoming ultrasound anomaly scans, blood tests, or doctor OPD visits frequently trigger anticipatory anxiety, leading to shallow chest breathing and adrenaline spikes.',
-    clinicalBenefits: 'Aligns Heart Rate Variability (HRV) into clinical coherence within 2 minutes, dissipating adrenaline, stabilizing maternal cortisol levels, and maintaining clear, centered composure.',
+    clinicalBenefits: 'Supports calm breathing rhythm and heart rate variability coherence within 2 minutes, helping release tension and promote a relaxed, centered mindset.',
     bestFor: 'Waiting room calm before scans/doctor visits, workplace stress, and sudden anxiety.',
     phases: [
       { name: 'Inhale', durationSec: 4, cue: 'Slow, steady inhale expanding belly...' },
@@ -722,8 +723,9 @@ export const GuidedBreathingAudio: React.FC = () => {
       
       {/* 1. Context Banner */}
       <ContextBanner 
-        description="Evidence-based prenatal pranayama breathwork and ancient Ayurvedic Garbh Sanskar acoustic soundscapes. Clinically designed to stimulate maternal vagal tone, maximize placental oxygen flow, reduce cortisol surges, and foster deep neuro-acoustic bonding with your baby from Week 16 onward." 
+        description="Guided prenatal pranayama breathwork and traditional Garbh Sanskar calming soundscapes. Designed as a gentle mindfulness routine to support relaxation, slow diaphragmatic breathing, and quiet bonding moments from Week 16 onward." 
       />
+      <ClinicalDisclaimer topic="exercise" compact />
 
       {/* 2. High-Level Clinical & Vedic Fruitfulness Overview Card (Collapsible) */}
       <div className="bg-gradient-to-br from-[#FAF8F5] via-white to-sage-pale/40 border border-border/80 rounded-2xl shadow-3xs overflow-hidden transition-all duration-300">
@@ -759,7 +761,7 @@ export const GuidedBreathingAudio: React.FC = () => {
           <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-2 space-y-3 border-t border-border/40 animate-in fade-in duration-200">
             <div className="flex items-center gap-2 flex-wrap pt-0.5">
               <span className="px-2 py-0.5 rounded-full bg-sage/20 text-sage-dark text-[10px] font-bold tracking-wide uppercase">
-                Clinical Science & Vedic Heritage
+                Wellness Science &amp; Vedic Heritage
               </span>
               <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[10px] font-bold flex items-center gap-1">
                 <ShieldCheck size={11} className="text-emerald-600" />
@@ -772,7 +774,7 @@ export const GuidedBreathingAudio: React.FC = () => {
             </h3>
 
             <p className="text-[12px] text-charcoal/80 leading-relaxed font-sans">
-              A clinical sanctuary uniting <strong>diaphragmatic prenatal pranayama</strong> with <strong>Ayurvedic Garbh Sanskar</strong> (acoustic womb nurturing). Synthesized entirely offline directly in your browser or phone via the Web Audio API—zero radiation, zero streaming buffering, and complete privacy.
+              A calming sanctuary uniting <strong>diaphragmatic prenatal breathwork</strong> with <strong>Garbh Sanskar</strong> mindfulness audio. Synthesized offline on your device via the Web Audio API for uninterrupted, private relaxation. Always stop and check with your doctor if you ever feel dizzy or short of breath.
             </p>
 
             {/* 4 Fruitful Pillars Grid */}

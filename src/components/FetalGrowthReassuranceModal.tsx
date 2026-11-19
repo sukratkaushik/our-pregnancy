@@ -233,7 +233,25 @@ export const FetalGrowthReassuranceModal: React.FC<FetalGrowthReassuranceModalPr
             <div className="mt-3 p-3 bg-cream/70 rounded-xl border border-sage/20 text-[11px] text-medium leading-relaxed flex items-start gap-2">
               <ShieldCheck size={16} className="text-sage-dark shrink-0 mt-0.5" />
               <span>
-                Referenced with Indian fetal growth cohort baselines (<strong>GARBH-Ini / FOGSI</strong>). Your obstetrician&apos;s ultrasound scan remains your primary medical compass.
+                Educational reference ranges based on{' '}
+                <a
+                  href="https://www.acog.org/womens-health/faqs/how-your-fetus-grows-during-pregnancy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sage-dark font-semibold underline"
+                >
+                  ACOG Fetal Growth Guide
+                </a>{' '}
+                and{' '}
+                <a
+                  href="https://www.who.int/publications/i/item/9789241549912"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sage-dark font-semibold underline"
+                >
+                  WHO Antenatal Care
+                </a>
+                . Always seek a doctor’s or midwife’s advice in addition to using this app and before making any medical decisions.
               </span>
             </div>
           </div>

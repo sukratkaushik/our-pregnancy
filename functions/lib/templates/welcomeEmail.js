@@ -94,7 +94,7 @@ function renderWelcomeEmailHtml(recipientFirstName) {
                 <tr>
                   <td style="padding: 10px 0; vertical-align: top; width: 28px; font-size: 18px;">🌿</td>
                   <td style="padding: 10px 0 10px 8px; vertical-align: top; font-size: 13.5px; line-height: 1.5; color: #4A5B55;">
-                    <strong style="color: #2C3E50;">24/7 Bloom AI Prenatal Guide</strong> — Instant, gentle answers to your daily pregnancy and lifestyle questions whenever you need reassurance.
+                    <strong style="color: #2C3E50;">24/7 OPIN AI Prenatal Guide</strong> — Instant, gentle answers to your daily pregnancy and lifestyle questions whenever you need reassurance.
                   </td>
                 </tr>
                 <tr>

@@ -52,7 +52,7 @@ export const LaborReadiness: React.FC = () => {
       />
 
       {/* Standardized Clinical Disclaimer Banner */}
-      <ClinicalDisclaimer />
+      <ClinicalDisclaimer topic="labor" />
 
       <div className="bg-white border border-border/80 rounded-2xl shadow-xs p-6 sm:p-7 relative overflow-hidden">
         <div className="mb-6">

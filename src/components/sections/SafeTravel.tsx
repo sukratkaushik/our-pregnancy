@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { usePlanner } from '../../store';
 import { triggerHaptic } from '../../utils/nativeBridge';
+import { ClinicalDisclaimer } from '../ClinicalDisclaimer';
 import { 
   Plane, 
   Car, 
@@ -910,7 +911,7 @@ export const SafeTravel: React.FC = () => {
 
       case 't2':
         stageTitle = '2nd Trimester (Weeks 13–27 • Months 4–6) — The "Golden Babymoon" Window';
-        stageDescription = 'Clinically regarded by OB/GYNs worldwide as the optimal window for travel. Morning sickness has largely subsided, maternal energy is restored, and the risk of preterm labor or miscarriage is at its statistical lowest during your pregnancy.';
+        stageDescription = 'Generally considered by OB-GYNs (ACOG) as the most comfortable window for travel. Morning sickness has largely subsided, energy often improves, and premature labor risk is typically lower. Always obtain personal clearance from your doctor or midwife first.';
         obAdvice = 'Take advantage of this comfortable window! Maintain good posture, wear comfortable flat shoes, stay hydrated, and wear 15–20 mmHg compression socks on journeys exceeding 2 hours.';
         carrierRules = 'Unrestricted on nearly all airlines up to 28 weeks. Most cruise lines allow travel up to week 23 (entering week 24 is restricted).';
         riskLevel = 'low';
@@ -1101,7 +1102,7 @@ export const SafeTravel: React.FC = () => {
       <div className="relative overflow-hidden bg-gradient-to-r from-sage-pale/90 via-cream/80 to-blush-pale/90 dark:from-sage-pale/25 dark:to-blush-pale/25 rounded-2xl p-4 md:p-5 border border-border/70 dark:border-border/10 shadow-3xs">
         <div className="relative z-10 space-y-2">
           <p className="text-[12.5px] xs:text-[13px] text-charcoal/85 dark:text-white/85 leading-relaxed font-sans font-medium max-w-[620px]">
-            Clinically backed safety evaluations for flights, road trips, and babymoons. Tailored to your gestational stage and destination.
+            Evidence-informed travel planning checklists for flights, road trips, and babymoons, tailored to your gestational week and airline rules. Always obtain clearance from your OB-GYN or midwife before traveling.
           </p>
           
           {currentWeek && (
@@ -1112,6 +1113,7 @@ export const SafeTravel: React.FC = () => {
           )}
         </div>
       </div>
+      <ClinicalDisclaimer topic="travel" compact />
 
       {/* Sleek 2-Tab Segmented Switcher */}
       <div className="p-1 bg-cream/70 dark:bg-charcoal/30 rounded-2xl border border-border/70 dark:border-border/20 grid grid-cols-2 gap-1">
@@ -1492,7 +1494,7 @@ export const SafeTravel: React.FC = () => {
             <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 border-b border-border/40 dark:border-border/10 pb-3">
               <div>
                 <h2 className="font-serif text-[17px] text-charcoal dark:text-white font-semibold flex items-center gap-2">
-                  <Stethoscope className="w-4 h-4 text-sage" /> Safety & Clinical Assessment
+                  <Stethoscope className="w-4 h-4 text-sage" /> Travel Planning Summary
                 </h2>
                 <p className="text-[12px] text-charcoal/70 dark:text-white/70 font-medium">
                   {analysis.stageTitle} • {travelMethod.toUpperCase()}
@@ -1509,7 +1511,7 @@ export const SafeTravel: React.FC = () => {
               <div className="flex gap-2 items-start text-[13px] text-charcoal dark:text-white leading-relaxed font-medium">
                 <Info className="w-4 h-4 text-sage shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold">Trimester Clinical Breakdown: </span>
+                  <span className="font-bold">Trimester Considerations: </span>
                   {analysis.stageDescription}
                 </div>
               </div>
@@ -1520,7 +1522,7 @@ export const SafeTravel: React.FC = () => {
               <div className="flex gap-2.5 items-start">
                 <Stethoscope className="w-4 h-4 text-sage shrink-0 mt-1" />
                 <div>
-                  <h4 className="text-[13px] font-bold text-charcoal dark:text-white">OB/Midwife Clinical Advice:</h4>
+                  <h4 className="text-[13px] font-bold text-charcoal dark:text-white">Points to Discuss With Your Doctor/Midwife:</h4>
                   <p className="text-[12.5px] text-charcoal/80 dark:text-white/80 leading-relaxed font-medium mt-0.5">
                     {analysis.obAdvice}
                   </p>

@@ -183,8 +183,8 @@ export async function callGeminiChat(options: GeminiChatOptions): Promise<{ repl
     };
   }
 
-  let contextualSystem = systemPrompt || `You are OPIN AI, an expert maternal health and prenatal nutritionist assistant aligned with FOGSI (Federation of Obstetric and Gynaecological Societies of India) and ACOG guidelines.
-Provide supportive, accurate, evidence-based guidance for pregnant mothers. Never provide definitive diagnostic prescriptions; always encourage consulting a personal gynaecologist.`;
+  let contextualSystem = systemPrompt || `You are OPIN AI, an educational prenatal wellness and nutrition guide for the "Our Pregnancy" app aligned with published information from ACOG (https://www.acog.org/womens-health/pregnancy), WHO (https://www.who.int/publications/i/item/9789241549912), NHS (https://www.nhs.uk/pregnancy/), and ICMR-NIN (https://www.nin.res.in/).
+Provide supportive, educational guidance for expectant mothers. Never provide medical diagnosis or prescriptions. Include at least 1 official source link when referencing guidelines, and remind users to seek a doctor’s advice in addition to using this app and before making any medical decisions.`;
 
   if (dueDate) {
     contextualSystem += `\nThe user's expected due date is: ${dueDate}.`;
@@ -346,7 +346,7 @@ export async function callGeminiVisionFood(params: {
     };
   }
 
-  const prompt = `You are an expert prenatal clinical nutritionist and computer vision AI aligned with ICMR-NIN (Indian Council of Medical Research - National Institute of Nutrition) nutritional tables and FOGSI / ACOG maternal guidelines.
+  const prompt = `You are an educational prenatal nutrition guide and computer vision AI referencing published guidance from ICMR-NIN (https://www.nin.res.in/) and NHS/ACOG maternal nutrition tables.
 First, determine if the image contains edible food, a meal, dish, snack, beverage, ingredient, or food nutrition label.
 ${dishHint ? `The user provided this dish name hint: "${dishHint}". Verify if the image matches this hint.` : ''}
 
@@ -376,8 +376,8 @@ Return ONLY a valid JSON object with this exact structure:
   "safetyLevel": "SAFE",
   "isSafeForPregnancy": true,
   "hazardWarning": "",
-  "clinicalRationale": "Rich in dietary non-heme iron and folate from spinach; paneer provides bioavailable calcium and complete protein for fetal cellular development based on ICMR-NIN maternal guidance.",
-  "trimesterAdvice": "Pair with a squeeze of fresh lemon juice (Vitamin C) to enhance non-heme iron absorption. Ensure paneer is prepared from pasteurized milk."
+  "clinicalRationale": "Educational estimate: spinach provides dietary iron and folate, while pasteurized paneer offers calcium and protein per ICMR-NIN and NHS pregnancy diet guides. Seek a doctor's advice before making medical decisions.",
+  "trimesterAdvice": "Pair with Vitamin C (like fresh lemon juice) to aid iron absorption, and ensure dairy is pasteurized. Always consult your obstetrician or midwife for personalized dietary care."
 }
 
 Rules:
@@ -510,14 +510,14 @@ export async function callGeminiTextNutrition(dishDescription: string): Promise<
     };
   }
 
-  const prompt = `You are an expert prenatal clinical nutritionist aligned with ICMR-NIN (Indian Council of Medical Research - National Institute of Nutrition) nutritional tables and FOGSI/ACOG maternal health guidelines.
-The pregnant mother consumed, searched, or described this meal/dish:
+  const prompt = `You are an educational prenatal nutrition guide referencing published guidance from ICMR-NIN (https://www.nin.res.in/) and NHS/ACOG maternal nutrition tables.
+The expectant mother described or searched this meal/dish:
 "${dishDescription}"
 
 CRITICAL LEGAL REQUIREMENT (PCPNDT ACT, 1994 - INDIA):
 Under Indian Law (The Pre-Conception and Pre-Natal Diagnostic Techniques - Prohibition of Sex Selection Act, 1994), prenatal sex determination and disclosure of fetal sex or gender are strictly illegal. Never attempt to deduce or discuss fetal sex or gender.
 
-Analyze the authentic recipe, culinary ingredients, portion size, and nutritional composition.
+Analyze the typical culinary ingredients, portion size, and educational nutritional estimates (never medical diagnosis or prescriptions).
 Return ONLY a valid JSON object with this exact structure:
 {
   "isFood": true,
@@ -541,8 +541,8 @@ Return ONLY a valid JSON object with this exact structure:
   "safetyLevel": "SAFE",
   "isSafeForPregnancy": true,
   "hazardWarning": "",
-  "clinicalRationale": "Detailed 1-2 sentence evidence-based rationale citing specific ICMR-NIN nutrients and maternal/fetal benefits.",
-  "trimesterAdvice": "Actionable prenatal dietary tip for this dish (e.g. pairing with Vitamin C, portion control, cooking thoroughly)."
+  "clinicalRationale": "Educational nutrition estimate referencing ICMR-NIN and NHS pregnancy diet resources. Seek a doctor’s advice in addition to using this app and before making any medical decisions.",
+  "trimesterAdvice": "Actionable prenatal wellness tip (e.g. cooking thoroughly, portion balance, and consulting your obstetrician)."
 }
 
 Rules:
@@ -653,31 +653,31 @@ export async function callGeminiMedicalReport(params: {
 }): Promise<MedicalReportAnalysisResult> {
   const { base64Data, fileType, fileName } = params;
 
-  const prompt = `You are a clinical AI assistant helping a pregnant mother understand her medical reports, ultrasound records, or doctor's prescriptions.
-A major task is deciphering doctor handwriting or complex medical terms, presenting them in a clear, supportive, and easy-to-understand patient-friendly manner.
+  const prompt = `You are a helpful personal pregnancy organizer AI helping a pregnant mother create a plain-language personal summary of her uploaded note, checklist, or document.
+You must NEVER provide medical diagnoses, prescriptions, or treatment advice — only summarize and organize the text clearly for personal reference and doctor visit preparation.
 ${fileName ? `File Name: ${fileName}` : ''}
 
 CRITICAL LEGAL REQUIREMENT (PCPNDT ACT, 1994 - INDIA):
 Under Indian Law (The Pre-Conception and Pre-Natal Diagnostic Techniques - Prohibition of Sex Selection Act, 1994), prenatal sex determination and disclosure of fetal sex or gender are strictly illegal and prohibited.
 Under NO circumstances are you allowed to identify, predict, deduce, or disclose the sex or gender of the fetus (e.g. boy, girl, male, female fetus, fetal genitalia, nub theory).
-If the report or ultrasound contains any reference to fetal sex or gender, you MUST completely omit, ignore, and redact it. Never mention fetal sex or gender anywhere in your output.
+If the document contains any reference to fetal sex or gender, you MUST completely omit, ignore, and redact it.
 
 Extract the information and return ONLY a valid JSON object with the following structure:
 {
-  "summary": "A 2-3 sentence patient-friendly summary of the report contents, findings, or doctor's general advice. Keep the tone warm and supportive.",
+  "summary": "A 2-3 sentence warm, plain-language summary of the note for personal reference. Always remind the user to discuss these notes with their doctor.",
   "prescriptions": [
-    "Medication Name (e.g. Folic Acid 400mcg) - Instructions (e.g. 1 tablet daily after breakfast) - Purpose/Notes (e.g. Essential for baby's neural development)"
+    "Key action item, supplement reminder, or topic noted in the document (e.g. Follow-up question to ask OB-GYN about daily vitamins)"
   ],
   "warnings": [
-    "Important safety instructions, warning symptoms to watch out for, or critical follow-ups (e.g. Avoid taking iron supplements with dairy, Schedule 20-week scan by end of month)"
+    "Important reminder or follow-up item noted in the document (e.g. Discuss test results or upcoming appointment date with your doctor)"
   ]
 }
 
 Rules:
-1. Under 'prescriptions', decipher all handwritten or printed medications, dosages, frequency, and instructions. If there are no prescriptions, return an empty array.
-2. Under 'warnings', highlight any warnings, precautions, or key indicators mentioned. If none, return an empty array.
-3. If handwriting is illegible, do your best and append '(please verify with pharmacist)' to the specific item.
-4. Keep all responses supportive, and tailored for a mother's understanding.
+1. Under 'prescriptions', list key action items or notes found in the document in plain language. If none, return an empty array.
+2. Under 'warnings', list key reminders or follow-ups to verify with a doctor. If none, return an empty array.
+3. If text is unclear, append '(please verify with your doctor)'.
+4. Remind the user to seek a doctor’s advice in addition to using this app and before making any medical decisions.
 5. Strictly comply with the PCPNDT Act: NEVER reveal or analyze fetal sex or gender.`;
 
   const payload = {

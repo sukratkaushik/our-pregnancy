@@ -644,6 +644,12 @@ export const GovernmentSchemes: React.FC<GovernmentSchemesProps> = ({ initialSea
     <div className="space-y-4 xs:space-y-5 animate-in fade-in duration-300">
         {/* Context Banner */}
         <ContextBanner description="Official Indian Central & State Government benefits for pregnancy, delivery, and newborn care." />
+        <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-amber-950 flex items-start gap-2">
+          <Building size={15} className="shrink-0 mt-0.5 text-amber-700" />
+          <p>
+            <strong>Independent Information Notice:</strong> Our Pregnancy is an independent personal pregnancy planner and is <strong>not affiliated with, endorsed by, or representing</strong> the Government of India or any state government. All scheme details are provided for educational reference with direct links to official <code className="font-mono text-[10.5px]">.gov.in</code> portals.
+          </p>
+        </div>
 
         {/* Filter Controls Bar */}
         <div className="bg-white dark:bg-[#1E293B] border border-border/80 dark:border-white/10 rounded-xl p-3 xs:p-3.5 shadow-3xs space-y-2.5">

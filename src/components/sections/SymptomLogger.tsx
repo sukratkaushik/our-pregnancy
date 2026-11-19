@@ -8,6 +8,7 @@ import { auth, db as firestoreDb, handleFirestoreError, OperationType } from '..
 import { doc, setDoc, deleteDoc } from 'firebase/firestore';
 import { triggerHaptic } from '../../utils/nativeBridge';
 import { ContextBanner } from '../ContextBanner';
+import { ClinicalDisclaimer } from '../ClinicalDisclaimer';
 
 interface SymptomMeta {
   value: SymptomType;
@@ -129,6 +130,7 @@ export const SymptomLogger: React.FC = () => {
     <div className="space-y-4 animate-in fade-in duration-200">
       {/* Brand Context Banner with Guidance */}
       <ContextBanner description="Track daily patterns, triggers, and relief notes for your prenatal care team." />
+      <ClinicalDisclaimer topic="symptoms" compact />
 
       {/* Main Logging Card */}
       <div className="bg-white p-4 xs:p-5 rounded-2xl border border-border/80 shadow-3xs space-y-4">

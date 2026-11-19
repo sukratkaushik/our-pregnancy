@@ -3,10 +3,11 @@ import {
   Calendar, Plus, CheckSquare, Square,
   Clock, FileText,
   Bell, ChevronRight, CheckCircle2,
-  CalendarCheck
+  CalendarCheck, ExternalLink
 } from 'lucide-react';
 import { triggerHaptic } from '../../../utils/nativeBridge';
 import { usePlanner } from '../../../store';
+import { ClinicalDisclaimer } from '../../ClinicalDisclaimer';
 
 import {
   CLINICAL_MILESTONES,
@@ -160,18 +161,26 @@ export const CareTab: React.FC<CareTabProps> = ({
         );
       })()}
 
-      {/* 2. Consolidated Clinical Roadmap across Scans, Labs & Vaccines */}
+      {/* 2. Prenatal Visits & Milestones Guide */}
+      <ClinicalDisclaimer topic="visits" compact />
+
       <div className="bg-white border border-border/80 rounded-3xl p-4 shadow-xs">
         <div className="flex items-center justify-between mb-3 px-0.5">
           <div className="flex items-center gap-1.5">
             <CalendarCheck size={16} className="text-sage-dark" />
             <h3 className="font-serif font-bold text-charcoal text-[14.5px]">
-              Consolidated Clinical Roadmap
+              Prenatal Visits &amp; Milestones Guide
             </h3>
           </div>
-          <span className="text-[10px] font-bold text-medium bg-cream px-2 py-0.5 rounded-full border border-border/60">
-            ACOG & FOGSI
-          </span>
+          <a
+            href="https://www.acog.org/womens-health/faqs/routine-tests-during-pregnancy"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[10px] font-bold text-sage-dark bg-sage-pale/70 hover:underline px-2 py-0.5 rounded-full border border-sage/25 inline-flex items-center gap-1"
+          >
+            <span>ACOG &amp; WHO</span>
+            <ExternalLink size={9} />
+          </a>
         </div>
 
         {/* Milestone Filter Tabs */}
