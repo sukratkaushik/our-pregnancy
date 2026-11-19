@@ -13,5 +13,6 @@ These instructions define how the AI shouldn behave while updating the Bloom pro
    - Project root: `/Users/D067208/gitclones/Project_Bloom/OurPregnancy.apk`
    - Synced Google Drive: `/Users/D067208/Library/CloudStorage/GoogleDrive-admin@example.com/My Drive/Trial Projects/OurPregnancy.apk`
 7. **Brand Name Rule (Strict)**: Never use the word "Bloom" in any public-facing visibility (UI text, store listings, marketing copy, descriptions, or assets). "Bloom" is strictly an internal project code name; the public brand name is exclusively **"Our Pregnancy"** (or **OPIN**).
+8. **iOS App Store Compliance Pre-Flight Gate (Mandatory)**: Before building, syncing, or submitting any iOS update to TestFlight or App Store Connect, strictly follow every requirement in `docs/IOS_APP_STORE_COMPLIANCE_CHECKLIST.md` — including Guideline 1.4.1 medical disclaimers ("always seek a doctor’s or midwife’s advice in addition to using this app and before making any medical decisions") with HTTP-200 verified citations, Guideline 2.1(b)/3.1.2 StoreKit fallback (`Purchases.getProducts`) + intro/auto-renewal/EULA disclosures, demo account hygiene (never put reviewer accounts in `ADMIN_EMAILS`), iPad scroll layout checks, and updated App Store Connect metadata & App Review notes.
 
 
