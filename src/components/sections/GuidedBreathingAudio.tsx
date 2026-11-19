@@ -7,6 +7,7 @@ import {
 import { triggerHaptic } from '../../utils/nativeBridge';
 import { ContextBanner } from '../ContextBanner';
 import { ClinicalDisclaimer } from '../ClinicalDisclaimer';
+import { Paywall } from '../Paywall';
 
 type BreathingTechniqueId = 'anulom-vilom' | '4-7-8' | 'box' | 'labor-wave';
 
@@ -719,6 +720,7 @@ export const GuidedBreathingAudio: React.FC = () => {
   const activeAudioTrack = AUDIO_TRACKS.find(t => t.id === selectedTrackId) || AUDIO_TRACKS[0];
 
   return (
+    <Paywall featureName="BreathingAudio">
     <div className="max-w-2xl mx-auto space-y-4 sm:space-y-5 pb-28 animate-fade-in">
       
       {/* 1. Context Banner */}
@@ -1265,5 +1267,6 @@ export const GuidedBreathingAudio: React.FC = () => {
         </div>
       )}
     </div>
+    </Paywall>
   );
 };

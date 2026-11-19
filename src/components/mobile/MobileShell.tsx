@@ -16,6 +16,7 @@ import { NotificationSettingsModal } from './NotificationSettingsModal';
 import { RescheduleModal } from './RescheduleModal';
 import { DoctorModal } from './DoctorModal';
 import { ApplePaywallModal } from '../ApplePaywallModal';
+import { hasProAccess } from '../../utils/monetizationConfig';
 import { ALL_PREGNANCY_TOOLS } from './toolsData';
 import { getAuthoritativeNextMilestone } from '../../data/clinicalSchedule';
 
@@ -78,6 +79,7 @@ export const MobileShell: React.FC = () => {
   const [showAdminModal, setShowAdminModal] = useState(false);
   const [showSosModal, setShowSosModal] = useState(false);
   const [showPricingModal, setShowPricingModal] = useState(false);
+  const [pricingFeatureTitle, setPricingFeatureTitle] = useState('Our Pregnancy Pro');
   const [showAddRitualsModal, setShowAddRitualsModal] = useState(false);
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [showNotificationsModal, setShowNotificationsModal] = useState(false);
@@ -149,7 +151,31 @@ export const MobileShell: React.FC = () => {
     }
   };
 
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
+  const PRO_TOOL_TITLES: Record<string, string> = {
+    foodscanner: 'AI Food & Calorie Guide',
+    askourpregnancy: 'Ask OPIN AI',
+    babynames: 'AI Baby Names',
+    breathing: 'Breathing & Garbh Sanskar',
+    garbhsanskar: 'Breathing & Garbh Sanskar',
+    travel: 'Safe Travel Guide',
+    'medical-reports': 'Personal Pregnancy Vault',
+    partnersync: 'Real-Time Partner Sync',
+  };
+
+  const openUpgradeModal = (featureTitle: string = 'Our Pregnancy Pro') => {
+    triggerHaptic('medium');
+    setPricingFeatureTitle(featureTitle);
+    setShowPricingModal(true);
+  };
+
   const handleOpenTool = (toolId: string) => {
+    if (!hasProAccess(stateRef.current) && PRO_TOOL_TITLES[toolId]) {
+      openUpgradeModal(PRO_TOOL_TITLES[toolId]);
+      return;
+    }
     triggerHaptic('light');
     setActiveToolId(toolId);
     scrollToTop();
@@ -208,7 +234,7 @@ export const MobileShell: React.FC = () => {
         <MobileTopBar
           onOpenProfile={() => setShowProfileModal(true)}
           onOpenSos={() => setShowSosModal(true)}
-          onOpenPricing={() => setShowPricingModal(true)}
+          onOpenPricing={() => openUpgradeModal('Our Pregnancy Pro')}
           onOpenQuickLog={() => setShowQuickLogSheet(true)}
           onOpenDoctor={() => setShowDoctorModal(true)}
           onOpenAdmin={() => setShowAdminModal(true)}
@@ -307,6 +333,7 @@ export const MobileShell: React.FC = () => {
             {activeTab === 'smart' && (
               <SmartAiTab
                 onOpenTool={handleOpenTool}
+                onRequestUpgrade={openUpgradeModal}
                 pinnedIds={pinnedIds}
                 onTogglePin={handleTogglePin}
               />
@@ -314,6 +341,7 @@ export const MobileShell: React.FC = () => {
             {activeTab === 'vault' && (
               <VaultTab
                 onOpenTool={handleOpenTool}
+                onRequestUpgrade={openUpgradeModal}
                 onShowToast={showToast}
               />
             )}
@@ -495,7 +523,7 @@ export const MobileShell: React.FC = () => {
       <ApplePaywallModal
         isOpen={showPricingModal}
         onClose={() => setShowPricingModal(false)}
-        featureTitle="Our Pregnancy Pro"
+        featureTitle={pricingFeatureTitle}
       />
 
       {/* Interactive Prenatal Reschedule Modal */}

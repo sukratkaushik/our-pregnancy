@@ -1,5 +1,6 @@
 import { db } from '../firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { getPlatform } from './nativeBridge';
 
 export interface IosMonetizationConfig {
   isIosPaywallActive: boolean;
@@ -92,4 +93,20 @@ export async function loadMonetizationConfigFromCloud(): Promise<IosMonetization
     // Graceful fallback
   }
   return getLocalMonetizationConfig();
+}
+
+/**
+ * Single source of truth for Pro feature access across Web, iOS, and Android.
+ * Respects Admin override, active subscription tier, and remote platform paywall toggles.
+ */
+export function hasProAccess(state?: { isAdmin?: boolean; isPremium?: boolean; planTier?: string } | null): boolean {
+  if (!state) return false;
+  if (state.isAdmin || state.isPremium || state.planTier === 'premium' || state.planTier === 'standard') {
+    return true;
+  }
+  const platform = getPlatform();
+  const cfg = getLocalMonetizationConfig();
+  if (platform === 'ios' && !cfg.isIosPaywallActive) return true;
+  if (platform === 'android' && !cfg.isAndroidPaywallActive) return true;
+  return false;
 }

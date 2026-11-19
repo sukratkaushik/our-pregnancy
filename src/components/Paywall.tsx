@@ -14,11 +14,14 @@ import {
   CheckCircle2, 
   Smartphone,
   Check,
-  LockOpen
+  LockOpen,
+  Baby,
+  Wind,
+  Plane
 } from 'lucide-react';
 import { navigate } from '../utils/navigation';
 import { triggerHaptic, getPlatform } from '../utils/nativeBridge';
-import { getLocalMonetizationConfig } from '../utils/monetizationConfig';
+import { getLocalMonetizationConfig, hasProAccess } from '../utils/monetizationConfig';
 import { getProPricing, PRO_PROMO_MONTHLY_PRICE } from '../utils/proPricing';
 import { CrossPlatformUpgradeModal } from './CrossPlatformUpgradeModal';
 import { NativePaywallCard } from './ApplePaywallModal';
@@ -27,12 +30,22 @@ const NATIVE_FEATURE_TITLES: Record<PaywallProps['featureName'], string> = {
   AskOurPregnancy: 'Ask OPIN AI',
   FoodScanner: 'AI Food & Calorie Guide',
   PartnerSync: 'Real-Time Partner Sync',
-  EhrExports: 'Personal Keepsake Exports'
+  EhrExports: 'Personal Keepsake Exports',
+  BabyNames: 'AI Baby Names',
+  BreathingAudio: 'Breathing & Garbh Sanskar',
+  SafeTravel: 'Safe Travel Guide'
 };
 
 interface PaywallProps {
   children: React.ReactNode;
-  featureName: 'AskOurPregnancy' | 'FoodScanner' | 'PartnerSync' | 'EhrExports';
+  featureName:
+    | 'AskOurPregnancy'
+    | 'FoodScanner'
+    | 'PartnerSync'
+    | 'EhrExports'
+    | 'BabyNames'
+    | 'BreathingAudio'
+    | 'SafeTravel';
 }
 
 interface FeatureConfig {
@@ -149,22 +162,93 @@ const FEATURE_CONFIGS: Record<PaywallProps['featureName'], FeatureConfig> = {
       }
     ],
     includedSummary: 'Includes 24/7 Ask OPIN AI, Food & Meal Guide & Real-Time Partner Sync'
+  },
+  BabyNames: {
+    tier: 'premium',
+    badge: 'Pro Plan • AI Name Studio',
+    title: 'Culturally Curated AI Baby Names',
+    subtitle: 'Discover meaningful Sanskrit, Indian, and global baby names tailored to your preferred syllable, meaning, and heritage.',
+    icon: Baby,
+    perks: [
+      {
+        icon: Sparkles,
+        title: 'AI Meaning & Rashi Filters',
+        desc: 'Generate names by starting letter, origin, and deep cultural significance.'
+      },
+      {
+        icon: HeartHandshake,
+        title: 'Shared Family Shortlist',
+        desc: 'Save favorites and compare top name picks together.'
+      },
+      {
+        icon: ShieldCheck,
+        title: 'Pronunciation & Origin Notes',
+        desc: 'Clear syllable guidance and traditional background for every suggestion.'
+      }
+    ],
+    includedSummary: 'Includes 24/7 Ask OPIN AI, Food & Meal Guide & Personal Pregnancy Vault'
+  },
+  BreathingAudio: {
+    tier: 'premium',
+    badge: 'Pro Plan • Garbh Sanskar',
+    title: 'Breathing & Garbh Sanskar Sanctuary',
+    subtitle: 'Guided prenatal pranayama breathwork and calming acoustic soundscapes designed for relaxation and mindful bonding.',
+    icon: Wind,
+    perks: [
+      {
+        icon: Wind,
+        title: 'Guided Prenatal Breath Pacer',
+        desc: 'Step-by-step Anulom Vilom, 4-7-8 calm breathing, and comfort techniques.'
+      },
+      {
+        icon: Sparkles,
+        title: 'Offline Vedic & Acoustic Tracks',
+        desc: 'Zero-buffering synthesized soundscapes you can play anywhere.'
+      },
+      {
+        icon: HeartHandshake,
+        title: 'Mindful Trimester Relaxation',
+        desc: 'Gentle daily wind-down sessions tailored to expectant mothers.'
+      }
+    ],
+    includedSummary: 'Includes 24/7 Ask OPIN AI, Food & Meal Guide & Personal Pregnancy Vault'
+  },
+  SafeTravel: {
+    tier: 'premium',
+    badge: 'Pro Plan • Travel Planner',
+    title: 'Trimester Travel & Packing Guide',
+    subtitle: 'Evidence-informed travel checklists, airline week cutoffs, and destination packing tips to review with your doctor.',
+    icon: Plane,
+    perks: [
+      {
+        icon: Plane,
+        title: 'Trimester Flight & Transit Checklists',
+        desc: 'Review common airline policies and key questions before booking trips.'
+      },
+      {
+        icon: ShieldCheck,
+        title: 'Medical Citation References',
+        desc: 'Direct links to ACOG and RCOG pregnancy travel patient guidance.'
+      },
+      {
+        icon: CheckCircle2,
+        title: 'Interactive Packing List',
+        desc: 'Keep documents, comfort gear, and essentials organized per trip.'
+      }
+    ],
+    includedSummary: 'Includes 24/7 Ask OPIN AI, Food & Meal Guide & Personal Pregnancy Vault'
   }
 };
 
-const checkAccess = (tier: 'free' | 'standard' | 'premium' | undefined, feature: string, isAdmin: boolean = false) => {
-  if (isAdmin) return true;
-  if (tier === 'premium' || tier === 'standard') return true;
-
-  // In the 2-Tier model (Free vs Bloom PRO):
-  // MaternalCare, GovernmentSchemes, and Postpartum are 100% FREE for all mothers!
-  // Only Bloom PRO features require a premium subscription:
-  const proFeatures = ['AskOurPregnancy', 'FoodScanner', 'EhrExports', 'PartnerSync'];
-  if (!proFeatures.includes(feature)) {
-    return true; // 100% Free
-  }
-  return false;
-};
+const PRO_FEATURES = [
+  'AskOurPregnancy',
+  'FoodScanner',
+  'EhrExports',
+  'PartnerSync',
+  'BabyNames',
+  'BreathingAudio',
+  'SafeTravel'
+];
 
 export const Paywall: React.FC<PaywallProps> = ({ children, featureName }) => {
   const { state, updateState } = usePlanner();
@@ -178,18 +262,10 @@ export const Paywall: React.FC<PaywallProps> = ({ children, featureName }) => {
   const isAndroid = currentPlatform === 'android';
   const isNativeMobile = isIos || isAndroid;
 
-  const planTier = state.planTier || (state.isPremium ? 'premium' : 'free');
-  const hasAccess = checkAccess(planTier, featureName, state.isAdmin);
+  const isProFeature = PRO_FEATURES.includes(featureName);
+  const hasAccess = !isProFeature || hasProAccess(state);
 
   if (hasAccess) {
-    return <>{children}</>;
-  }
-
-  // If on iOS or Android and admin disabled the respective paywall, allow free access:
-  if (isIos && !iosConfig.isIosPaywallActive) {
-    return <>{children}</>;
-  }
-  if (isAndroid && !iosConfig.isAndroidPaywallActive) {
     return <>{children}</>;
   }
 

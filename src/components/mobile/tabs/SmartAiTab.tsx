@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import {
   Sparkles, Send, Camera, Baby, Plane, HelpCircle,
   CheckCircle2, RefreshCw, Wind, ArrowRight,
-  ShieldCheck, ChevronRight, Star, ExternalLink
+  ShieldCheck, ChevronRight, Star, ExternalLink, Crown
 } from 'lucide-react';
 import { triggerHaptic } from '../../../utils/nativeBridge';
+import { hasProAccess } from '../../../utils/monetizationConfig';
 import { isGeminiSupported, callGeminiChat } from '../../../utils/geminiClient';
 import { functions } from '../../../firebase';
 import { httpsCallable } from 'firebase/functions';
@@ -17,16 +18,19 @@ import { getCitationsForText, APPLE_MEDICAL_DISCLAIMER } from '../../../data/med
 
 interface SmartAiTabProps {
   onOpenTool: (toolId: string) => void;
+  onRequestUpgrade?: (featureTitle: string) => void;
   pinnedIds?: string[];
   onTogglePin?: (toolId: string) => void;
 }
 
 export const SmartAiTab: React.FC<SmartAiTabProps> = ({
   onOpenTool,
+  onRequestUpgrade,
   pinnedIds = [],
   onTogglePin,
 }) => {
   const { state } = usePlanner();
+  const isPro = hasProAccess(state);
 
   const isPinned = (toolId: string) => {
     if (!pinnedIds) return false;
@@ -66,6 +70,11 @@ export const SmartAiTab: React.FC<SmartAiTabProps> = ({
   ];
 
   const handleSendMessage = async (textToSend?: string) => {
+    if (!isPro) {
+      triggerHaptic('medium');
+      onRequestUpgrade?.('Ask OPIN AI');
+      return;
+    }
     const text = textToSend || inputText;
     if (!text.trim() || isLoading) return;
 
@@ -245,9 +254,21 @@ When answering pregnancy questions:
       <div className="bg-white dark:bg-stone-900 border border-border/80 dark:border-stone-800 rounded-3xl p-4 shadow-xs">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <span className="text-[9.5px] font-bold uppercase tracking-wider text-sage-dark bg-sage-pale/90 dark:bg-sage-dark/30 dark:text-sage-light px-2.5 py-0.5 rounded-full inline-block mb-1 border border-sage/20">
-              AI Nutrition &amp; Meal Guide
-            </span>
+            <div className="flex items-center gap-1.5 mb-1 flex-wrap">
+              <span className="text-[9.5px] font-bold uppercase tracking-wider text-sage-dark bg-sage-pale/90 dark:bg-sage-dark/30 dark:text-sage-light px-2.5 py-0.5 rounded-full inline-block border border-sage/20">
+                AI Nutrition &amp; Meal Guide
+              </span>
+              {!isPro && (
+                <button
+                  type="button"
+                  onClick={() => onRequestUpgrade?.('AI Food & Calorie Guide')}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300/70 text-[9.5px] font-extrabold uppercase tracking-wide cursor-pointer"
+                >
+                  <Crown size={10} className="text-amber-700" />
+                  <span>PRO</span>
+                </button>
+              )}
+            </div>
             <h3 className="font-serif font-bold text-charcoal dark:text-cream text-[16px] leading-tight truncate">
               AI Food & Calorie Guide
             </h3>
@@ -335,9 +356,23 @@ When answering pregnancy questions:
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="text-[10px] font-bold text-sage-dark bg-sage-pale px-2.5 py-0.5 rounded-full border border-sage/20">
-              Active
-            </span>
+            {isPro ? (
+              <span className="text-[10px] font-bold text-sage-dark bg-sage-pale px-2.5 py-0.5 rounded-full border border-sage/20">
+                Active
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('medium');
+                  onRequestUpgrade?.('Ask OPIN AI');
+                }}
+                className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wide text-amber-900 bg-amber-100 hover:bg-amber-200 px-2.5 py-0.5 rounded-full border border-amber-300/70 cursor-pointer"
+              >
+                <Crown size={10} className="text-amber-700" />
+                <span>PRO</span>
+              </button>
+            )}
             {onTogglePin && (
               <button
                 type="button"
@@ -444,19 +479,41 @@ When answering pregnancy questions:
         </div>
 
         {/* Chat Input Bar */}
-        <div className="mt-2 flex items-center gap-1.5 bg-white dark:bg-stone-800 border border-border/90 dark:border-stone-700 focus-within:border-sage focus-within:ring-2 focus-within:ring-sage/20 rounded-2xl px-2 py-1 transition-all shadow-3xs">
+        <div
+          onClick={() => {
+            if (!isPro) {
+              triggerHaptic('medium');
+              onRequestUpgrade?.('Ask OPIN AI');
+            }
+          }}
+          className="mt-2 flex items-center gap-1.5 bg-white dark:bg-stone-800 border border-border/90 dark:border-stone-700 focus-within:border-sage focus-within:ring-2 focus-within:ring-sage/20 rounded-2xl px-2 py-1 transition-all shadow-3xs"
+        >
           <input
             type="text"
-            value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
+            value={isPro ? inputText : ''}
+            readOnly={!isPro}
+            onChange={(e) => {
+              if (!isPro) return;
+              setInputText(e.target.value);
+            }}
+            onFocus={(e) => {
+              if (!isPro) {
+                e.currentTarget.blur();
+                triggerHaptic('medium');
+                onRequestUpgrade?.('Ask OPIN AI');
+              }
+            }}
             onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-            placeholder="Ask about diet, scans, symptoms..."
+            placeholder={isPro ? 'Ask about diet, scans, symptoms...' : 'Upgrade to Pro to ask OPIN AI...'}
             className="flex-1 bg-transparent border-0 focus:outline-none focus:ring-0 text-[12.5px] text-charcoal dark:text-cream placeholder:text-medium/60 py-1 px-1.5 leading-relaxed"
           />
           <button
             type="button"
-            onClick={() => handleSendMessage()}
-            disabled={!inputText.trim() || isLoading}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleSendMessage();
+            }}
+            disabled={isPro ? (!inputText.trim() || isLoading) : false}
             className="p-2 bg-sage text-white rounded-xl disabled:opacity-30 disabled:cursor-not-allowed hover:bg-sage-dark active:scale-95 transition-all cursor-pointer shrink-0 shadow-3xs"
             aria-label="Send message"
           >
@@ -480,9 +537,17 @@ When answering pregnancy questions:
               <Baby size={20} />
             </div>
             <div className="min-w-0 flex-1">
-              <h4 className="font-bold text-charcoal dark:text-cream text-[13.5px] leading-tight group-hover:text-terracotta transition-colors">
-                AI Baby Names
-              </h4>
+              <div className="flex items-center gap-1.5">
+                <h4 className="font-bold text-charcoal dark:text-cream text-[13.5px] leading-tight group-hover:text-terracotta transition-colors">
+                  AI Baby Names
+                </h4>
+                {!isPro && (
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300/70 text-[9px] font-extrabold uppercase">
+                    <Crown size={9} className="text-amber-700" />
+                    PRO
+                  </span>
+                )}
+              </div>
               <p className="text-[11.5px] text-medium dark:text-stone-400 mt-0.5 truncate">
                 Vedic, modern & culturally curated names with meanings
               </p>
@@ -529,9 +594,17 @@ When answering pregnancy questions:
               <Wind size={20} />
             </div>
             <div className="min-w-0 flex-1">
-              <h4 className="font-bold text-charcoal dark:text-cream text-[13.5px] leading-tight group-hover:text-sage-dark dark:group-hover:text-sage-light transition-colors">
-                Garbh Sanskar
-              </h4>
+              <div className="flex items-center gap-1.5">
+                <h4 className="font-bold text-charcoal dark:text-cream text-[13.5px] leading-tight group-hover:text-sage-dark dark:group-hover:text-sage-light transition-colors">
+                  Garbh Sanskar
+                </h4>
+                {!isPro && (
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300/70 text-[9px] font-extrabold uppercase">
+                    <Crown size={9} className="text-amber-700" />
+                    PRO
+                  </span>
+                )}
+              </div>
               <p className="text-[11.5px] text-medium dark:text-stone-400 mt-0.5 truncate">
                 Pranayama breathing techniques, mindful bonding & ragas
               </p>
@@ -578,9 +651,17 @@ When answering pregnancy questions:
               <Plane size={20} />
             </div>
             <div className="min-w-0 flex-1">
-              <h4 className="font-bold text-charcoal dark:text-cream text-[13.5px] leading-tight group-hover:text-gold-dark dark:group-hover:text-gold transition-colors">
-                Travel Guide
-              </h4>
+              <div className="flex items-center gap-1.5">
+                <h4 className="font-bold text-charcoal dark:text-cream text-[13.5px] leading-tight group-hover:text-gold-dark dark:group-hover:text-gold transition-colors">
+                  Travel Guide
+                </h4>
+                {!isPro && (
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300/70 text-[9px] font-extrabold uppercase">
+                    <Crown size={9} className="text-amber-700" />
+                    PRO
+                  </span>
+                )}
+              </div>
               <p className="text-[11.5px] text-medium dark:text-stone-400 mt-0.5 truncate">
                 Trimester travel clearance, flying rules & road safety
               </p>

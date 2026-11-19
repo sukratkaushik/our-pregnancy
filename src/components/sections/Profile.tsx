@@ -524,7 +524,7 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
                     ? 'You have perpetual lifetime access to all 24/7 AI maternal wellness tools, checklists, food nutrition guide, and admin controls.'
                     : state.planTier === 'premium' || state.isPremium
                     ? 'All features unlocked: 24/7 Ask OPIN AI wellness companion, AI Food & Barcode Guide, Personal Pregnancy Folder & PDF exports, and real-time Partner Sync.'
-                    : 'Free plan includes weekly milestones, all daily logs, hospital bag, birth plan, government maternity schemes, checklists, and postpartum healing. Upgrade to Pro Plan for 24/7 AI guidance, food guide, and partner sync.'}
+                    : 'Free plan includes weekly milestones, all daily logs, hospital bag, birth plan, government maternity schemes, checklists, and postpartum healing. Upgrade to Pro Plan for all Smart AI tools (Ask OPIN AI, Food Guide, Baby Names, Garbh Sanskar, Travel Guide), Personal Vault exports, and Partner Sync.'}
                 </p>
 
                 {state.planExpiry && !state.isAdmin && !isSuperAdminEmail(auth.currentUser?.email) && (
@@ -1372,7 +1372,7 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
 
         <MedicalSourcesCard full />
         <p className="text-center text-[11px] text-light pt-2 pb-4 notranslate">
-          Our Pregnancy v1.1.6 · Build {typeof __BUILD_TIME__ !== 'undefined' ? __BUILD_TIME__ : '18'}
+          Our Pregnancy v1.1.6 · Build {typeof __BUILD_TIME__ !== 'undefined' ? __BUILD_TIME__ : '19'}
         </p>
 
       </div>

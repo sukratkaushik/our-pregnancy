@@ -3,19 +3,30 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, MedicalReport } from '../../../db';
 import {
   ShieldCheck, FileText, Lock, FileUp, CheckCircle2,
-  Download, FolderLock, Sparkles, HelpCircle, Loader2
+  Download, FolderLock, Sparkles, HelpCircle, Loader2, Crown
 } from 'lucide-react';
 import { triggerHaptic } from '../../../utils/nativeBridge';
+import { hasProAccess } from '../../../utils/monetizationConfig';
 import { usePlanner } from '../../../store';
 import { AbhaInfoModal } from '../AbhaInfoModal';
 
 interface VaultTabProps {
   onOpenTool: (toolId: string) => void;
+  onRequestUpgrade?: (featureTitle: string) => void;
   onShowToast: (message: string) => void;
 }
 
-export const VaultTab: React.FC<VaultTabProps> = ({ onOpenTool, onShowToast }) => {
+export const VaultTab: React.FC<VaultTabProps> = ({ onOpenTool, onRequestUpgrade, onShowToast }) => {
   const { state } = usePlanner();
+  const isPro = hasProAccess(state);
+  const requirePro = (fn: () => void) => {
+    if (!isPro) {
+      triggerHaptic('medium');
+      onRequestUpgrade?.('Personal Pregnancy Vault');
+      return;
+    }
+    fn();
+  };
   const [isExporting, setIsExporting] = useState(false);
   const [isExportingDoctorSheet, setIsExportingDoctorSheet] = useState(false);
   const [isAbhaModalOpen, setIsAbhaModalOpen] = useState(false);
@@ -142,6 +153,12 @@ export const VaultTab: React.FC<VaultTabProps> = ({ onOpenTool, onShowToast }) =
                 <h3 className="font-serif font-bold text-charcoal group-hover:text-sage-dark transition-colors text-[15px] leading-tight whitespace-nowrap">
                   Personal Pregnancy Vault
                 </h3>
+                {!isPro && (
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300/70 text-[9px] font-extrabold uppercase shrink-0">
+                    <Crown size={9} className="text-amber-700" />
+                    PRO
+                  </span>
+                )}
                 <span className="w-5 h-5 rounded-full bg-cream group-hover:bg-sage-pale border border-border/80 group-hover:border-sage/40 text-medium group-hover:text-sage-dark flex items-center justify-center transition-all shadow-3xs shrink-0">
                   <HelpCircle size={12} />
                 </span>
@@ -151,7 +168,7 @@ export const VaultTab: React.FC<VaultTabProps> = ({ onOpenTool, onShowToast }) =
           </div>
           <button
             type="button"
-            onClick={handleExportAbha}
+            onClick={() => requirePro(handleExportAbha)}
             disabled={isExporting}
             className="w-9 h-9 rounded-xl bg-cream hover:bg-sage-pale text-charcoal hover:text-sage-dark flex items-center justify-center border border-border/70 transition-colors cursor-pointer shrink-0 active:scale-95 shadow-3xs"
             title="Download Personal Pregnancy Summary PDF"
@@ -221,7 +238,7 @@ export const VaultTab: React.FC<VaultTabProps> = ({ onOpenTool, onShowToast }) =
         <div className="mt-3 pt-2.5 border-t border-sage/20 flex flex-col gap-2">
           <button
             type="button"
-            onClick={handleExportDoctorSummary}
+            onClick={() => requirePro(handleExportDoctorSummary)}
             disabled={isExportingDoctorSheet}
             className="w-full h-11 rounded-xl bg-sage hover:bg-sage-dark text-white text-[12.5px] font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs active:scale-[0.99]"
             title="Download 1-Page Clinical Triage Sheet for Doctor Visit"
@@ -231,7 +248,7 @@ export const VaultTab: React.FC<VaultTabProps> = ({ onOpenTool, onShowToast }) =
           </button>
           <button
             type="button"
-            onClick={handleExportPdf}
+            onClick={() => requirePro(handleExportPdf)}
             disabled={isExporting}
             className="w-full h-10 rounded-xl bg-charcoal hover:bg-black text-white text-[12px] font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs active:scale-[0.99]"
           >
@@ -244,7 +261,7 @@ export const VaultTab: React.FC<VaultTabProps> = ({ onOpenTool, onShowToast }) =
       {/* Single-Line Upload Button */}
       <button
         type="button"
-        onClick={handleOpenLocker}
+        onClick={() => requirePro(handleOpenLocker)}
         className="w-full h-12 bg-gradient-to-r from-sage-pale/80 to-cream hover:from-sage-pale hover:to-cream border-[1.5px] border-dashed border-sage/60 rounded-xl text-sage-dark font-bold text-[12.5px] flex items-center justify-center gap-2 shadow-3xs active:scale-[0.99] transition-all cursor-pointer whitespace-nowrap"
       >
         <FileUp size={16} />
@@ -262,10 +279,12 @@ export const VaultTab: React.FC<VaultTabProps> = ({ onOpenTool, onShowToast }) =
           <button
             key={f.key}
             type="button"
-            onClick={() => {
-              triggerHaptic('light');
-              setRecordFilter(f.key as any);
-            }}
+            onClick={() =>
+              requirePro(() => {
+                triggerHaptic('light');
+                setRecordFilter(f.key as any);
+              })
+            }
             className={`h-8 px-3 rounded-xl text-[11px] font-bold transition-all shrink-0 cursor-pointer whitespace-nowrap ${
               recordFilter === f.key
                 ? 'bg-charcoal text-white shadow-2xs'
@@ -283,10 +302,12 @@ export const VaultTab: React.FC<VaultTabProps> = ({ onOpenTool, onShowToast }) =
           liveReports.map((report) => (
             <div
               key={report.id}
-              onClick={() => {
-                triggerHaptic('light');
-                onOpenTool('medical-reports');
-              }}
+              onClick={() =>
+                requirePro(() => {
+                  triggerHaptic('light');
+                  onOpenTool('medical-reports');
+                })
+              }
               className="bg-white border border-border/80 hover:border-sage rounded-xl p-3.5 shadow-3xs hover:shadow-2xs transition-all cursor-pointer"
             >
               <div className="flex items-center justify-between gap-2">
@@ -319,10 +340,12 @@ export const VaultTab: React.FC<VaultTabProps> = ({ onOpenTool, onShowToast }) =
             .map((r) => (
               <div
                 key={r.id}
-                onClick={() => {
-                  triggerHaptic('light');
-                  onOpenTool('medical-reports');
-                }}
+                onClick={() =>
+                  requirePro(() => {
+                    triggerHaptic('light');
+                    onOpenTool('medical-reports');
+                  })
+                }
                 className="bg-white border border-border/80 hover:border-sage rounded-xl p-3.5 shadow-3xs hover:shadow-2xs transition-all cursor-pointer group"
               >
                 <div className="flex items-center justify-between gap-2">

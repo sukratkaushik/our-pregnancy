@@ -16,6 +16,7 @@ import { functions } from '../../firebase';
 import { triggerHaptic } from '../../utils/nativeBridge';
 import { isGeminiSupported, callGeminiChat, safeParseGeminiJson } from '../../utils/geminiClient';
 import { curateNamesFromCatalog } from '../../utils/babyNamesCatalog';
+import { Paywall } from '../Paywall';
 
 const QUICK_THEMES = [
   '☀️ Light & Radiance',
@@ -185,6 +186,7 @@ Schema:
   };
 
   return (
+    <Paywall featureName="BabyNames">
     <div className="space-y-4 sm:space-y-5 animate-in fade-in duration-200 max-w-4xl mx-auto pb-12">
       {/* Context Banner */}
       <ContextBanner 
@@ -443,5 +445,6 @@ Schema:
         </div>
       )}
     </div>
+    </Paywall>
   );
 };

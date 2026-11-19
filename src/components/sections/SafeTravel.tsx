@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { usePlanner } from '../../store';
 import { triggerHaptic } from '../../utils/nativeBridge';
 import { ClinicalDisclaimer } from '../ClinicalDisclaimer';
+import { Paywall } from '../Paywall';
 import { 
   Plane, 
   Car, 
@@ -1089,6 +1090,7 @@ export const SafeTravel: React.FC = () => {
   };
 
   return (
+    <Paywall featureName="SafeTravel">
     <div className="space-y-4 pb-8">
       {/* Toast Notification */}
       {toastMessage && (
@@ -1770,5 +1772,6 @@ export const SafeTravel: React.FC = () => {
         </div>
       )}
     </div>
+    </Paywall>
   );
 };
