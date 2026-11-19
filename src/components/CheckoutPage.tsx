@@ -130,7 +130,7 @@ export const CheckoutPage: React.FC = () => {
       return;
     }
 
-    if (cleanedCode === 'OPIN30' || cleanedCode === 'VIP_PARTNER_CODE' || cleanedCode === 'BLOOM30') {
+    if (cleanedCode === 'OPIN30' || cleanedCode === 'VIP_PARTNER_CODE') {
       if (!auth.currentUser) {
         setCouponError('Please sign in or create an account first to claim your promo access.');
         return;

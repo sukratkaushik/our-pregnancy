@@ -36,6 +36,7 @@ export interface SubscriptionDetails {
 }
 
 let isInitialized = false;
+let initPromise: Promise<boolean> | null = null;
 
 function isSupportedNativeMobilePlatform(): boolean {
   if (!Capacitor.isNativePlatform()) return false;
@@ -45,7 +46,7 @@ function isSupportedNativeMobilePlatform(): boolean {
 
 /**
  * Initializes RevenueCat Purchases SDK on iOS (StoreKit 2) and Android (Google Play Billing).
- * Safe to call multiple times or on Web (gracefully no-ops on Web).
+ * Safe to call concurrently or on Web (gracefully no-ops on Web).
  */
 export async function initRevenueCat(appUserId?: string): Promise<boolean> {
   if (!isSupportedNativeMobilePlatform()) {
@@ -56,18 +57,45 @@ export async function initRevenueCat(appUserId?: string): Promise<boolean> {
   const apiKey = platform === 'android' ? REVENUECAT_GOOGLE_API_KEY : REVENUECAT_APPLE_API_KEY;
 
   try {
-    if (!isInitialized) {
-      await Purchases.setLogLevel({ level: LOG_LEVEL.DEBUG });
-      await Purchases.configure({
-        apiKey,
-        appUserID: appUserId || null
-      });
-      isInitialized = true;
-      console.log(`RevenueCat initialized successfully for ${platform}.`);
-    } else if (appUserId) {
-      await Purchases.logIn({ appUserID: appUserId });
+    if (isInitialized) {
+      if (appUserId) {
+        await Purchases.logIn({ appUserID: appUserId });
+      }
+      return true;
     }
-    return true;
+
+    if (initPromise) {
+      const ok = await initPromise;
+      if (ok && appUserId) {
+        await Purchases.logIn({ appUserID: appUserId }).catch(() => {});
+      }
+      return ok;
+    }
+
+    initPromise = (async () => {
+      try {
+        const configuredRes = await Purchases.isConfigured().catch(() => ({ isConfigured: false }));
+        if (!configuredRes?.isConfigured) {
+          await Purchases.setLogLevel({ level: LOG_LEVEL.DEBUG });
+          await Purchases.configure({
+            apiKey,
+            appUserID: appUserId || null
+          });
+        } else if (appUserId) {
+          await Purchases.logIn({ appUserID: appUserId });
+        }
+        isInitialized = true;
+        console.log(`RevenueCat initialized successfully for ${platform}.`);
+        return true;
+      } catch (error) {
+        console.warn(`RevenueCat initialization notice (${platform}):`, error);
+        return false;
+      } finally {
+        initPromise = null;
+      }
+    })();
+
+    return await initPromise;
   } catch (error) {
     console.warn(`RevenueCat initialization notice (${platform}):`, error);
     return false;
@@ -173,45 +201,57 @@ export async function fetchProSubscriptionProduct(): Promise<{
       }
     }
 
-    // 1. Try RevenueCat Offerings first
-    try {
-      const offerings = await Purchases.getOfferings();
-      const availablePackages = offerings.current?.availablePackages || [];
-      const matchedPackage =
-        offerings.current?.monthly ||
-        availablePackages.find((pkg: any) =>
-          pkg?.product?.identifier?.includes(PRO_MONTHLY_PRODUCT_ID) ||
-          pkg?.product?.defaultOption?.basePlanId === PRO_MONTHLY_BASE_PLAN_ID ||
-          pkg?.identifier === '$rc_monthly'
-        ) ||
-        availablePackages[0];
+    const attemptLookup = async (): Promise<ResolvedStoreSubscription | null> => {
+      // 1. Try RevenueCat Offerings first
+      try {
+        const offerings = await Purchases.getOfferings();
+        const availablePackages = offerings.current?.availablePackages || [];
+        const matchedPackage =
+          offerings.current?.monthly ||
+          availablePackages.find((pkg: any) =>
+            pkg?.product?.identifier?.includes(PRO_MONTHLY_PRODUCT_ID) ||
+            pkg?.product?.defaultOption?.basePlanId === PRO_MONTHLY_BASE_PLAN_ID ||
+            pkg?.identifier === '$rc_monthly'
+          ) ||
+          availablePackages[0];
 
-      if (matchedPackage?.product) {
-        return {
-          subscription: extractResolvedSubscription(matchedPackage.product, 'offerings', matchedPackage)
-        };
+        if (matchedPackage?.product) {
+          return extractResolvedSubscription(matchedPackage.product, 'offerings', matchedPackage);
+        }
+      } catch (offeringsErr) {
+        console.warn('[RevenueCat] Offerings lookup failed, falling back to direct StoreKit getProducts:', offeringsErr);
       }
-    } catch (offeringsErr) {
-      console.warn('[RevenueCat] Offerings lookup failed, falling back to direct StoreKit getProducts:', offeringsErr);
+
+      // 2. Fallback: query StoreKit / Play Billing directly for opin_pro_monthly
+      try {
+        const productQuery =
+          platform === 'ios'
+            ? { productIdentifiers: [PRO_MONTHLY_PRODUCT_ID] }
+            : { productIdentifiers: [PRO_MONTHLY_PRODUCT_ID], type: PRODUCT_CATEGORY.SUBSCRIPTION };
+        const { products } = await Purchases.getProducts(productQuery);
+        const matchedProduct =
+          products?.find((p: any) => p?.identifier === PRO_MONTHLY_PRODUCT_ID || p?.identifier?.includes(PRO_MONTHLY_PRODUCT_ID)) ||
+          products?.[0];
+
+        if (matchedProduct) {
+          return extractResolvedSubscription(matchedProduct, 'storekit_direct');
+        }
+      } catch (productsErr) {
+        console.warn('[RevenueCat] Direct getProducts lookup failed:', productsErr);
+      }
+
+      return null;
+    };
+
+    let resolved = await attemptLookup();
+    if (!resolved) {
+      // Brief pause + single automatic retry to absorb cold-start StoreKit/configure latency
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      resolved = await attemptLookup();
     }
 
-    // 2. Fallback: query StoreKit / Play Billing directly for opin_pro_monthly
-    try {
-      const { products } = await Purchases.getProducts({
-        productIdentifiers: [PRO_MONTHLY_PRODUCT_ID],
-        type: PRODUCT_CATEGORY.SUBSCRIPTION
-      });
-      const matchedProduct =
-        products?.find((p: any) => p?.identifier === PRO_MONTHLY_PRODUCT_ID || p?.identifier?.includes(PRO_MONTHLY_PRODUCT_ID)) ||
-        products?.[0];
-
-      if (matchedProduct) {
-        return {
-          subscription: extractResolvedSubscription(matchedProduct, 'storekit_direct')
-        };
-      }
-    } catch (productsErr) {
-      console.warn('[RevenueCat] Direct getProducts lookup failed:', productsErr);
+    if (resolved) {
+      return { subscription: resolved };
     }
 
     return {

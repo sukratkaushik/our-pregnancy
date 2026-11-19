@@ -72,6 +72,19 @@ export const MedicalReports: React.FC = () => {
   const [analyzingMap, setAnalyzingMap] = useState<Record<string, boolean>>({});
   const [analysisErrorMap, setAnalysisErrorMap] = useState<Record<string, string | null>>({});
   const [isExportingCarePlan, setIsExportingCarePlan] = useState(false);
+  const [isExportingDoctorSheet, setIsExportingDoctorSheet] = useState(false);
+
+  const handleExportDoctorSummary = async () => {
+    try {
+      setIsExportingDoctorSheet(true);
+      const { exportDoctorVisitSummaryPdf } = await import('../../utils/pdfExport');
+      await exportDoctorVisitSummaryPdf(state);
+    } catch (e) {
+      console.error('Failed to export Doctor Visit Summary PDF:', e);
+    } finally {
+      setIsExportingDoctorSheet(false);
+    }
+  };
 
   const handleExportCarePlan = async () => {
     try {
@@ -389,20 +402,32 @@ export const MedicalReports: React.FC = () => {
 
           {/* Right Column: Reports List */}
           <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between pl-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 pl-1">
               <h3 className="text-[12.5px] font-bold text-charcoal uppercase tracking-[0.8px]">
                 My Personal Folder ({reports.length})
               </h3>
-              <button
-                type="button"
-                onClick={handleExportCarePlan}
-                disabled={isExportingCarePlan}
-                className="px-3 py-1.5 bg-sage hover:bg-sage-dark text-white text-[11px] font-bold rounded-xl flex items-center gap-1.5 shadow-3xs transition-all cursor-pointer active:scale-95 whitespace-nowrap"
-                title="Export Personal Pregnancy Summary PDF"
-              >
-                <Download size={13} />
-                <span>{isExportingCarePlan ? 'Generating...' : 'Export Pregnancy Summary (PDF)'}</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleExportDoctorSummary}
+                  disabled={isExportingDoctorSheet}
+                  className="px-3 py-1.5 bg-sage hover:bg-sage-dark text-white text-[11px] font-bold rounded-xl flex items-center gap-1.5 shadow-3xs transition-all cursor-pointer active:scale-95 whitespace-nowrap"
+                  title="Export 1-Page Clinical Triage Sheet for Doctor Visit"
+                >
+                  <Download size={13} />
+                  <span>{isExportingDoctorSheet ? 'Generating...' : '🩺 1-Page Doctor Summary (PDF)'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportCarePlan}
+                  disabled={isExportingCarePlan}
+                  className="px-3 py-1.5 bg-cream hover:bg-sage-pale text-charcoal border border-border text-[11px] font-bold rounded-xl flex items-center gap-1.5 shadow-3xs transition-all cursor-pointer active:scale-95 whitespace-nowrap"
+                  title="Export Full Care Plan PDF"
+                >
+                  <Download size={13} />
+                  <span>{isExportingCarePlan ? 'Generating...' : 'Full Plan'}</span>
+                </button>
+              </div>
             </div>
 
             {reports.length === 0 ? (

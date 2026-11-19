@@ -71,6 +71,24 @@ export const PartnerSync: React.FC = () => {
     }
   };
 
+  const handleUniversalShare = async () => {
+    const shareText = `Hi! 🌸 Join my journey on Our Pregnancy.\n\nHere is our private pairing code: ${hostId}\n\nOpen Our Pregnancy (https://ourpregnancy.in), tap Partner Sync, and enter code ${hostId} to link our devices in real-time! 💕`;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'Pair with me on Our Pregnancy',
+          text: shareText,
+          url: 'https://ourpregnancy.in',
+        });
+        return;
+      } catch (_) {}
+    }
+    const waUrl = state.partner?.phone
+      ? `https://wa.me/${state.partner.phone.replace(/[^\d]/g, '')}?text=${encodeURIComponent(shareText)}`
+      : `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+    window.open(waUrl, '_blank');
+  };
+
   const handleDisconnect = () => {
     triggerHaptic('warning');
     syncEngine.disconnect();
@@ -356,19 +374,14 @@ export const PartnerSync: React.FC = () => {
                       </button>
                     </div>
 
-                    {state.partner?.phone && (
-                      <a
-                        href={`https://wa.me/${state.partner.phone.replace(/[^\d]/g, '')}?text=${encodeURIComponent(
-                          `Hi ${state.partner.name || 'there'}! 🌸 Here is my partner sync code for Our Pregnancy: ${hostId}\n\nOpen your app, go to Partner Sync, enter this code, and our pregnancy milestones and tasks will sync in real time! 💕`
-                        )}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[12.5px] rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
-                      >
-                        <MessageCircle size={15} />
-                        <span>Send Code to {state.partner.name} on WhatsApp</span>
-                      </a>
-                    )}
+                    <button
+                      type="button"
+                      onClick={handleUniversalShare}
+                      className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[12.5px] rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-2xs active:scale-[0.99]"
+                    >
+                      <MessageCircle size={15} />
+                      <span>{state.partner?.name ? `Share Code with ${state.partner.name} (WhatsApp / SMS)` : 'Share Code via WhatsApp / Message'}</span>
+                    </button>
 
                     <button
                       type="button"

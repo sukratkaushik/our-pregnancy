@@ -17,7 +17,24 @@ interface VaultTabProps {
 export const VaultTab: React.FC<VaultTabProps> = ({ onOpenTool, onShowToast }) => {
   const { state } = usePlanner();
   const [isExporting, setIsExporting] = useState(false);
+  const [isExportingDoctorSheet, setIsExportingDoctorSheet] = useState(false);
   const [isAbhaModalOpen, setIsAbhaModalOpen] = useState(false);
+
+  const handleExportDoctorSummary = async () => {
+    try {
+      setIsExportingDoctorSheet(true);
+      triggerHaptic('success');
+      onShowToast('🩺 Generating 1-Page Doctor Visit Sheet...');
+      const { exportDoctorVisitSummaryPdf } = await import('../../../utils/pdfExport');
+      await exportDoctorVisitSummaryPdf(state);
+      onShowToast('✅ Doctor Visit Summary downloaded! Ready for your checkup.');
+    } catch (err) {
+      console.error('Failed to export Doctor Visit Summary:', err);
+      onShowToast('❌ Could not generate summary. Please try again.');
+    } finally {
+      setIsExportingDoctorSheet(false);
+    }
+  };
 
   // Gestational calculations matching Today and Care tabs
   const due = state.dueDate ? new Date(state.dueDate) : new Date(Date.now() + 112 * 24 * 60 * 60 * 1000);
@@ -201,15 +218,25 @@ export const VaultTab: React.FC<VaultTabProps> = ({ onOpenTool, onShowToast }) =
           Export and print a personalized summary of your pregnancy timeline, daily wellness logs, hospital bag checklist, appointment questions, and birth plan preferences.
         </p>
 
-        <div className="mt-3 pt-2.5 border-t border-sage/20 flex items-center gap-2">
+        <div className="mt-3 pt-2.5 border-t border-sage/20 flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={handleExportDoctorSummary}
+            disabled={isExportingDoctorSheet}
+            className="w-full h-11 rounded-xl bg-sage hover:bg-sage-dark text-white text-[12.5px] font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs active:scale-[0.99]"
+            title="Download 1-Page Clinical Triage Sheet for Doctor Visit"
+          >
+            <Download size={15} />
+            <span>{isExportingDoctorSheet ? 'Generating Doctor Sheet...' : '🩺 1-Page Doctor Visit Summary (PDF)'}</span>
+          </button>
           <button
             type="button"
             onClick={handleExportPdf}
             disabled={isExporting}
-            className="w-full h-11 rounded-xl bg-charcoal hover:bg-black text-white text-[12.5px] font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs active:scale-[0.99]"
+            className="w-full h-10 rounded-xl bg-charcoal hover:bg-black text-white text-[12px] font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs active:scale-[0.99]"
           >
-            <Download size={15} />
-            <span>{isExporting ? 'Generating Summary...' : '📄 Export Personal Pregnancy Summary (PDF)'}</span>
+            <Download size={14} />
+            <span>{isExporting ? 'Generating Full Plan...' : '📄 Full Pregnancy Care Plan (PDF)'}</span>
           </button>
         </div>
       </div>
