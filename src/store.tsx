@@ -7,7 +7,6 @@ import { auth, db as firestoreDb, handleFirestoreError, OperationType, getUserPr
 import { doc, setDoc, getDoc, onSnapshot, collection, query, where, getDocs, orderBy, limit } from 'firebase/firestore';
 import { cloudSync, saveJourney } from './cloudSync';
 import { getPlatform } from './utils/nativeBridge';
-import { getLocalMonetizationConfig, loadMonetizationConfigFromCloud } from './utils/monetizationConfig';
 import { initRevenueCat, checkRevenueCatSubscription } from './utils/revenueCatService';
 import { isSuperAdminEmail } from './utils/adminConfig';
 
@@ -115,10 +114,6 @@ export const PlannerProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const loadState = async () => {
       try {
         const record = await db.appState.get('global');
-        const mobileConfig = getLocalMonetizationConfig();
-        const shouldBypassMobilePaywall =
-          (getPlatform() === 'ios' && !mobileConfig.isIosPaywallActive) ||
-          (getPlatform() === 'android' && !mobileConfig.isAndroidPaywallActive);
 
         if (record) {
           const parsed = JSON.parse(record.stateJSON);
@@ -127,7 +122,6 @@ export const PlannerProvider: React.FC<{ children: React.ReactNode }> = ({ child
             ...prev,
             ...parsed,
             activeJourneyId,
-            ...(shouldBypassMobilePaywall ? { isPremium: true, planTier: 'premium' as const } : {}),
             notes: { ...prev.notes, ...(parsed.notes || {}) },
             customNoteTopics: parsed.customNoteTopics || prev.customNoteTopics || [],
             isDarkModeActive: prev.isDarkModeActive
@@ -142,7 +136,6 @@ export const PlannerProvider: React.FC<{ children: React.ReactNode }> = ({ child
               ...prev,
               ...parsed,
               activeJourneyId,
-              ...(shouldBypassMobilePaywall ? { isPremium: true, planTier: 'premium' as const } : {}),
               isDarkModeActive: prev.isDarkModeActive
             }));
           }
@@ -168,18 +161,14 @@ export const PlannerProvider: React.FC<{ children: React.ReactNode }> = ({ child
         try {
           // 1. Check for cloud user profile first
           const profile = await getUserProfile(user.uid);
-          const isUserAdmin = isSuperAdminEmail(user.email) || profile?.role === 'admin';
+          const isUserAdmin = !__NATIVE_MOBILE__ && (isSuperAdminEmail(user.email) || profile?.role === 'admin');
           
           let planTier: 'free' | 'standard' | 'premium' = 'free';
           let isPremium = false;
 
-          const mobileSettings = getLocalMonetizationConfig();
           const currentPlatform = getPlatform();
-          const shouldBypassMobilePaywall =
-            (currentPlatform === 'ios' && !mobileSettings.isIosPaywallActive) ||
-            (currentPlatform === 'android' && !mobileSettings.isAndroidPaywallActive);
 
-          if (shouldBypassMobilePaywall || isUserAdmin) {
+          if (isUserAdmin) {
             planTier = 'premium';
             isPremium = true;
           } else if (profile?.planTier) {
@@ -409,7 +398,7 @@ export const PlannerProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   const isReadOnly = (prev: PlannerState) => {
-    if (prev.isAdmin || prev.role === 'admin') return false;
+    if (!__NATIVE_MOBILE__ && (prev.isAdmin || prev.role === 'admin')) return false;
     return Boolean(prev.isPartnerReadOnly);
   };
 

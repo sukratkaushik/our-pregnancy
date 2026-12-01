@@ -41,7 +41,8 @@ export const MobileTopBar: React.FC<MobileTopBarProps> = ({
   const doctorPhone = doctor?.phone ? doctor.phone.replace(/[^\d+]/g, '') : '';
 
   return (
-    <header className="bg-[#FDFBF7] border-b border-border/80 px-2.5 xs:px-3.5 pb-2.5 w-full select-none pt-[max(0.5rem,calc(env(safe-area-inset-top,0px)+0.25rem))]">
+    <header className="bg-[#FDFBF7] border-b border-border/80 px-2.5 xs:px-3.5 sm:px-5 md:px-8 pb-2.5 w-full select-none pt-[max(0.5rem,calc(env(safe-area-inset-top,0px)+0.25rem))]">
+      <div className="max-w-lg md:max-w-3xl lg:max-w-4xl mx-auto w-full">
       {/* Upper Brand & Action Row */}
       <div className="flex items-center justify-between gap-1.5 xs:gap-2 w-full">
         {/* Brand Identity */}
@@ -111,8 +112,8 @@ export const MobileTopBar: React.FC<MobileTopBarProps> = ({
             <span className="leading-none text-[9.5px] sm:text-[11px]">SOS</span>
           </button>
 
-          {/* Admin Suite Trigger (Super Admins only) */}
-          {(state.isAdmin || isSuperAdminEmail(auth.currentUser?.email)) && (
+          {/* Admin Suite Trigger (Web Super Admins only) */}
+          {!__NATIVE_MOBILE__ && (state.isAdmin || isSuperAdminEmail(auth.currentUser?.email)) && (
             <button
               type="button"
               onClick={() => {
@@ -160,6 +161,7 @@ export const MobileTopBar: React.FC<MobileTopBarProps> = ({
           <span className="truncate">Due: <strong className="text-charcoal font-semibold whitespace-nowrap">{dueFormatted}</strong></span>
           <span className="text-[9px] font-bold text-sage bg-sage-pale px-1.5 py-0.2 rounded-full shrink-0 border border-sage/30">Edit</span>
         </div>
+      </div>
       </div>
     </header>
   );

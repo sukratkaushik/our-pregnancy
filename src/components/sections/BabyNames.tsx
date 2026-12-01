@@ -16,7 +16,8 @@ import { functions } from '../../firebase';
 import { triggerHaptic } from '../../utils/nativeBridge';
 import { isGeminiSupported, callGeminiChat, safeParseGeminiJson } from '../../utils/geminiClient';
 import { curateNamesFromCatalog } from '../../utils/babyNamesCatalog';
-import { Paywall } from '../Paywall';
+import { hasProAccess } from '../../utils/monetizationConfig';
+import { ProUpgradeModal } from '../ProUpgradeModal';
 
 const QUICK_THEMES = [
   '☀️ Light & Radiance',
@@ -29,6 +30,8 @@ const QUICK_THEMES = [
 
 export const BabyNames: React.FC = () => {
   const { state, toggleFavoriteName } = usePlanner();
+  const isPro = hasProAccess(state);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [gender, setGender] = useState('Neutral');
   const [origin, setOrigin] = useState('Modern');
   const [startingLetter, setStartingLetter] = useState('');
@@ -51,6 +54,11 @@ export const BabyNames: React.FC = () => {
   };
 
   const handleGenerate = async () => {
+    if (!isPro) {
+      triggerHaptic('medium');
+      setShowUpgradeModal(true);
+      return;
+    }
     triggerHaptic('medium');
     setIsGenerating(true);
     setError('');
@@ -186,7 +194,7 @@ Schema:
   };
 
   return (
-    <Paywall featureName="BabyNames">
+    <>
     <div className="space-y-4 sm:space-y-5 animate-in fade-in duration-200 max-w-4xl mx-auto pb-12">
       {/* Context Banner */}
       <ContextBanner 
@@ -445,6 +453,11 @@ Schema:
         </div>
       )}
     </div>
-    </Paywall>
+      <ProUpgradeModal
+        isOpen={showUpgradeModal}
+        onClose={() => setShowUpgradeModal(false)}
+        featureTitle="AI Baby Names"
+      />
+    </>
   );
 };

@@ -55,7 +55,7 @@ platform :ios do
     sh("cd '#{project_root}' && node scripts/version-sync.mjs --check")
 
     UI.message("⚡ Building production web bundle & syncing Capacitor iOS...")
-    sh("cd '#{project_root}' && npm run build && npx cap sync ios")
+    sh("cd '#{project_root}' && npm run build:native && npx cap sync ios")
 
     # Ensure an Apple Distribution certificate exists in the local keychain (auto-create via ASC API if missing)
     api_key = load_asc_api_key

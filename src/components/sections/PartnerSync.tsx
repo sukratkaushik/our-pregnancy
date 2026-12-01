@@ -21,14 +21,25 @@ import {
   Edit3
 } from 'lucide-react';
 import { usePlanner } from '../../store';
-import { Paywall } from '../Paywall';
 import { DEV_TASKS, MED_TASKS, PREP_TASKS, FIN_TASKS, DEADLINE_TASKS, VACC_TASKS, POSTPARTUM_TASKS } from '../../data';
 import { PartnerModal } from '../mobile/PartnerModal';
 import { triggerHaptic } from '../../utils/nativeBridge';
+import { hasProAccess } from '../../utils/monetizationConfig';
+import { ProUpgradeModal } from '../ProUpgradeModal';
 import { ContextBanner } from '../ContextBanner';
 
 export const PartnerSync: React.FC = () => {
   const { state, updateState } = usePlanner();
+  const isPro = hasProAccess(state);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const requirePro = (fn: () => void) => {
+    if (!isPro) {
+      triggerHaptic('medium');
+      setShowUpgradeModal(true);
+      return;
+    }
+    fn();
+  };
   const [hostId, setHostId] = useState<string>('');
   const [partnerIdInput, setPartnerIdInput] = useState('');
   const [status, setStatus] = useState<string>('Disconnected');
@@ -60,15 +71,19 @@ export const PartnerSync: React.FC = () => {
   }, [state, status]);
 
   const handleHost = () => {
-    triggerHaptic('medium');
-    syncEngine.initHost((id) => setHostId(id));
+    requirePro(() => {
+      triggerHaptic('medium');
+      syncEngine.initHost((id) => setHostId(id));
+    });
   };
 
   const handleConnect = () => {
-    if (partnerIdInput.trim()) {
-      triggerHaptic('medium');
-      syncEngine.connectToPartner(partnerIdInput.trim());
-    }
+    requirePro(() => {
+      if (partnerIdInput.trim()) {
+        triggerHaptic('medium');
+        syncEngine.connectToPartner(partnerIdInput.trim());
+      }
+    });
   };
 
   const handleUniversalShare = async () => {
@@ -190,7 +205,7 @@ export const PartnerSync: React.FC = () => {
   const syncMode = state.syncPermissions?.mode || 'read';
 
   return (
-    <Paywall featureName="PartnerSync">
+    <>
       <div className="space-y-4 animate-in fade-in duration-200 max-w-lg mx-auto pb-10">
         
         {/* Brand Context Banner */}
@@ -261,8 +276,10 @@ export const PartnerSync: React.FC = () => {
           <button
             type="button"
             onClick={() => {
-              triggerHaptic('light');
-              setIsPartnerModalOpen(true);
+              requirePro(() => {
+                triggerHaptic('light');
+                setIsPartnerModalOpen(true);
+              });
             }}
             className="px-3 py-1.5 bg-cream hover:bg-black/5 text-charcoal font-semibold text-[11.5px] rounded-xl border border-border/80 transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer"
           >
@@ -433,7 +450,7 @@ export const PartnerSync: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleConnect}
-                    disabled={!partnerIdInput.trim() || isPending}
+                    disabled={(isPro && !partnerIdInput.trim()) || isPending}
                     className="w-full py-3.5 bg-charcoal hover:bg-charcoal/90 text-white rounded-xl font-semibold text-[14px] shadow-sm hover:shadow active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isPending ? (
@@ -651,6 +668,11 @@ export const PartnerSync: React.FC = () => {
           updateState({ partner: null });
         }}
       />
-    </Paywall>
+      <ProUpgradeModal
+        isOpen={showUpgradeModal}
+        onClose={() => setShowUpgradeModal(false)}
+        featureTitle="Real-Time Partner Sync"
+      />
+    </>
   );
 };

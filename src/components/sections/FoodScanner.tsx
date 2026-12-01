@@ -34,7 +34,6 @@ import {
   Calendar,
   Layers
 } from 'lucide-react';
-import { Paywall } from '../Paywall';
 import { ContextBanner } from '../ContextBanner';
 import { ClinicalDisclaimer } from '../ClinicalDisclaimer';
 import { httpsCallable } from 'firebase/functions';
@@ -42,6 +41,8 @@ import { functions } from '../../firebase';
 import { AiConsentPrompt, isAiConsentBlocked } from '../AiConsentPrompt';
 import { compressImage } from '../../utils/imageCompression';
 import { triggerHaptic } from '../../utils/nativeBridge';
+import { hasProAccess } from '../../utils/monetizationConfig';
+import { ProUpgradeModal } from '../ProUpgradeModal';
 import { isGeminiSupported, callGeminiVisionFood, callGeminiTextNutrition, callGeminiBarcodeReader, isPCPNDTGenderQuery } from '../../utils/geminiClient';
 import { checkAndIncrementFairUse } from '../../utils/fairUseLimiter';
 import { BarcodeDetector as PolyfillBarcodeDetector, setZXingModuleOverrides } from 'barcode-detector/ponyfill';
@@ -128,6 +129,16 @@ interface ScanResult {
 
 export const FoodScanner: React.FC = () => {
   const { state } = usePlanner();
+  const isPro = hasProAccess(state);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const requirePro = (fn: () => void) => {
+    if (!isPro) {
+      triggerHaptic('medium');
+      setShowUpgradeModal(true);
+      return;
+    }
+    fn();
+  };
   const [activeTab, setActiveTab] = useState<'camera' | 'barcode' | 'text'>('camera');
   
   // Image scan state
@@ -233,6 +244,11 @@ export const FoodScanner: React.FC = () => {
   };
 
   const analyzeImage = async () => {
+    if (!isPro) {
+      triggerHaptic('medium');
+      setShowUpgradeModal(true);
+      return;
+    }
     if (!imagePreview || !imageFile) return;
 
     if (isAiConsentBlocked(state.aiProcessingConsent)) {
@@ -530,6 +546,11 @@ export const FoodScanner: React.FC = () => {
   };
 
   const startBarcodeCamera = async () => {
+    if (!isPro) {
+      triggerHaptic('medium');
+      setShowUpgradeModal(true);
+      return;
+    }
     setBarcodeCameraError(null);
     setError(null);
     setBarcodeScanStatus('Align packaged barcode inside frame');
@@ -756,6 +777,11 @@ export const FoodScanner: React.FC = () => {
     productNameHint?: string,
     capturedPreviewUrl?: string
   ) => {
+    if (!isPro) {
+      triggerHaptic('medium');
+      setShowUpgradeModal(true);
+      return;
+    }
     const rawCode = (codeToQuery || barcodeInput).trim().replace(/\s+/g, '');
     if (!rawCode) {
       setError("Please enter or scan a valid barcode number.");
@@ -985,11 +1011,16 @@ export const FoodScanner: React.FC = () => {
   };
 
   const handleTextAnalyze = () => {
-    calculateDishNutrition(textDescription);
+    requirePro(() => calculateDishNutrition(textDescription));
   };
 
   // Web Speech API for voice dictation
   const handleVoiceToggle = () => {
+    if (!isPro) {
+      triggerHaptic('medium');
+      setShowUpgradeModal(true);
+      return;
+    }
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
       setError("Speech recognition is not supported in this browser. Please type your meal.");
@@ -1082,7 +1113,7 @@ export const FoodScanner: React.FC = () => {
     : undefined;
 
   return (
-    <Paywall featureName="FoodScanner">
+    <>
       <div className="animate-in fade-in duration-300 max-w-4xl mx-auto pb-12">
         
         {/* Context Banner */}
@@ -1205,8 +1236,10 @@ export const FoodScanner: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => {
-                        triggerHaptic('light');
-                        cameraInputRef.current?.click();
+                        requirePro(() => {
+                          triggerHaptic('light');
+                          cameraInputRef.current?.click();
+                        });
                       }}
                       className="group border-2 border-dashed border-sage/60 hover:border-sage bg-sage-pale/25 hover:bg-sage-pale/40 rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition-all shadow-3xs"
                     >
@@ -1221,8 +1254,10 @@ export const FoodScanner: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => {
-                        triggerHaptic('light');
-                        fileInputRef.current?.click();
+                        requirePro(() => {
+                          triggerHaptic('light');
+                          fileInputRef.current?.click();
+                        });
                       }}
                       className="group border-2 border-dashed border-border hover:border-charcoal/40 bg-cream/35 hover:bg-cream rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition-all shadow-3xs"
                     >
@@ -1436,8 +1471,10 @@ export const FoodScanner: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      triggerHaptic('light');
-                      barcodePhotoInputRef.current?.click();
+                      requirePro(() => {
+                        triggerHaptic('light');
+                        barcodePhotoInputRef.current?.click();
+                      });
                     }}
                     className="group border border-border hover:border-charcoal/40 bg-cream/40 hover:bg-cream rounded-2xl p-5 flex items-center gap-3.5 text-left cursor-pointer transition-all shadow-3xs active:scale-[0.99]"
                   >
@@ -1506,7 +1543,7 @@ export const FoodScanner: React.FC = () => {
                       triggerHaptic('light');
                       handleBarcodeLookup();
                     }}
-                    disabled={isSearchingBarcode || !barcodeInput.trim()}
+                    disabled={isSearchingBarcode || (isPro && !barcodeInput.trim())}
                     className="px-4 py-3 bg-sage-dark hover:bg-sage text-white font-bold rounded-xl text-[13.5px] disabled:opacity-50 transition-all flex items-center gap-1.5 shrink-0 shadow-2xs active:scale-95 cursor-pointer"
                   >
                     {isSearchingBarcode ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} />}
@@ -1569,7 +1606,7 @@ export const FoodScanner: React.FC = () => {
               <button
                 type="button"
                 onClick={handleTextAnalyze}
-                disabled={isAnalyzing || !textDescription.trim()}
+                disabled={isAnalyzing || (isPro && !textDescription.trim())}
                 className="w-full py-3.5 bg-sage text-white font-bold rounded-2xl text-[13.5px] sm:text-[14px] hover:bg-sage-dark active:scale-[0.99] disabled:opacity-50 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs"
               >
                 {isAnalyzing ? <Loader2 size={16} className="animate-spin" /> : <Bot size={16} />}
@@ -2167,6 +2204,11 @@ export const FoodScanner: React.FC = () => {
         )}
 
       </div>
-    </Paywall>
+      <ProUpgradeModal
+        isOpen={showUpgradeModal}
+        onClose={() => setShowUpgradeModal(false)}
+        featureTitle="AI Food & Calorie Guide"
+      />
+    </>
   );
 };

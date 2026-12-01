@@ -23,8 +23,11 @@ import { navigate } from '../utils/navigation';
 import { triggerHaptic, getPlatform } from '../utils/nativeBridge';
 import { getLocalMonetizationConfig, hasProAccess } from '../utils/monetizationConfig';
 import { getProPricing, PRO_PROMO_MONTHLY_PRICE } from '../utils/proPricing';
-import { CrossPlatformUpgradeModal } from './CrossPlatformUpgradeModal';
 import { NativePaywallCard } from './ApplePaywallModal';
+
+const CrossPlatformUpgradeModal = !__NATIVE_MOBILE__
+  ? React.lazy(() => import('./CrossPlatformUpgradeModal').then(m => ({ default: m.CrossPlatformUpgradeModal })))
+  : (() => null);
 
 const NATIVE_FEATURE_TITLES: Record<PaywallProps['featureName'], string> = {
   AskOurPregnancy: 'Ask OPIN AI',
@@ -269,7 +272,7 @@ export const Paywall: React.FC<PaywallProps> = ({ children, featureName }) => {
     return <>{children}</>;
   }
 
-  if (isNativeMobile) {
+  if (__NATIVE_MOBILE__ || isNativeMobile) {
     return (
       <div className="animate-in fade-in duration-200 py-1 pb-6">
         <NativePaywallCard featureTitle={NATIVE_FEATURE_TITLES[featureName]} inline />
@@ -490,10 +493,14 @@ export const Paywall: React.FC<PaywallProps> = ({ children, featureName }) => {
           Renews monthly • Cancel anytime in Apple ID or Google Play Subscriptions • 100% private, on-device encrypted storage
         </p>
 
-        <CrossPlatformUpgradeModal
-          isOpen={showCrossPlatformModal}
-          onClose={() => setShowCrossPlatformModal(false)}
-        />
+        {!__NATIVE_MOBILE__ && (
+          <React.Suspense fallback={null}>
+            <CrossPlatformUpgradeModal
+              isOpen={showCrossPlatformModal}
+              onClose={() => setShowCrossPlatformModal(false)}
+            />
+          </React.Suspense>
+        )}
       </div>
     </div>
   );

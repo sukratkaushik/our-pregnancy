@@ -21,7 +21,10 @@ import { ComplianceConsentModal } from '../ComplianceConsentModal';
 import { DoctorModal } from '../mobile/DoctorModal';
 import { PartnerModal } from '../mobile/PartnerModal';
 import { ApplePaywallModal } from '../ApplePaywallModal';
-import { CrossPlatformUpgradeModal } from '../CrossPlatformUpgradeModal';
+
+const CrossPlatformUpgradeModal = !__NATIVE_MOBILE__
+  ? React.lazy(() => import('../CrossPlatformUpgradeModal').then(m => ({ default: m.CrossPlatformUpgradeModal })))
+  : (() => null);
 import { MedicalSourcesCard } from '../MedicalSourcesCard';
 import { 
   isBiometricLockEnabled, 
@@ -480,7 +483,7 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
               <div className="p-3.5 sm:p-4 bg-cream/40 border border-border/80 rounded-2xl space-y-2.5">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div className="flex items-center gap-2">
-                    {state.isAdmin || isSuperAdminEmail(auth.currentUser?.email) ? (
+                    {!__NATIVE_MOBILE__ && (state.isAdmin || isSuperAdminEmail(auth.currentUser?.email)) ? (
                       <span className="px-3 py-1 bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 font-bold rounded-full text-[11px] sm:text-[12px] uppercase tracking-wider border border-purple-300">
                         👑 Admin / App Owner (Lifetime Access)
                       </span>
@@ -495,7 +498,7 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
                     )}
                   </div>
 
-                  {!(state.isAdmin || isSuperAdminEmail(auth.currentUser?.email)) && (
+                  {(__NATIVE_MOBILE__ || !(state.isAdmin || isSuperAdminEmail(auth.currentUser?.email))) && (
                     <button
                       type="button"
                       onClick={() => {
@@ -520,20 +523,20 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
                 </div>
 
                 <p className="text-[11.5px] sm:text-[12.5px] text-medium leading-relaxed">
-                  {state.isAdmin || isSuperAdminEmail(auth.currentUser?.email)
+                  {!__NATIVE_MOBILE__ && (state.isAdmin || isSuperAdminEmail(auth.currentUser?.email))
                     ? 'You have perpetual lifetime access to all 24/7 AI maternal wellness tools, checklists, food nutrition guide, and admin controls.'
                     : state.planTier === 'premium' || state.isPremium
                     ? 'All features unlocked: 24/7 Ask OPIN AI wellness companion, AI Food & Barcode Guide, Personal Pregnancy Folder & PDF exports, and real-time Partner Sync.'
                     : 'Free plan includes weekly milestones, all daily logs, hospital bag, birth plan, government maternity schemes, checklists, and postpartum healing. Upgrade to Pro Plan for all Smart AI tools (Ask OPIN AI, Food Guide, Baby Names, Garbh Sanskar, Travel Guide), Personal Vault exports, and Partner Sync.'}
                 </p>
 
-                {state.planExpiry && !state.isAdmin && !isSuperAdminEmail(auth.currentUser?.email) && (
+                {state.planExpiry && (__NATIVE_MOBILE__ || (!state.isAdmin && !isSuperAdminEmail(auth.currentUser?.email))) && (
                   <div className="text-[11px] text-light pt-1 border-t border-border/50">
                     Expires on: <strong>{new Date(state.planExpiry).toLocaleDateString(undefined, { day: '2-digit', month: '2-digit', year: '2-digit' })}</strong>
                   </div>
                 )}
 
-                {(state.isAdmin || isSuperAdminEmail(auth.currentUser?.email)) && (
+                {!__NATIVE_MOBILE__ && (state.isAdmin || isSuperAdminEmail(auth.currentUser?.email)) && (
                   <button
                     type="button"
                     onClick={() => {
@@ -1690,10 +1693,14 @@ export const Profile: React.FC<ProfileProps> = ({ isMobileModal = false, onClose
         featureTitle="Our Pregnancy Pro"
       />
 
-      <CrossPlatformUpgradeModal
-        isOpen={showCrossPlatformModal}
-        onClose={() => setShowCrossPlatformModal(false)}
-      />
+      {!__NATIVE_MOBILE__ && (
+        <React.Suspense fallback={null}>
+          <CrossPlatformUpgradeModal
+            isOpen={showCrossPlatformModal}
+            onClose={() => setShowCrossPlatformModal(false)}
+          />
+        </React.Suspense>
+      )}
 
       {toastMessage && (
         <div className="fixed bottom-6 left-6 z-[100] bg-charcoal text-white px-5 py-3 rounded-[12px] shadow-lg flex items-center gap-2 text-sm font-semibold animate-in slide-in-from-bottom-5 duration-300 border border-light/20">

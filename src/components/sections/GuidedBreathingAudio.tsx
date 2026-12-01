@@ -7,7 +7,9 @@ import {
 import { triggerHaptic } from '../../utils/nativeBridge';
 import { ContextBanner } from '../ContextBanner';
 import { ClinicalDisclaimer } from '../ClinicalDisclaimer';
-import { Paywall } from '../Paywall';
+import { usePlanner } from '../../store';
+import { hasProAccess } from '../../utils/monetizationConfig';
+import { ProUpgradeModal } from '../ProUpgradeModal';
 
 type BreathingTechniqueId = 'anulom-vilom' | '4-7-8' | 'box' | 'labor-wave';
 
@@ -204,6 +206,18 @@ const AUDIO_TRACKS: AudioTrack[] = [
 ];
 
 export const GuidedBreathingAudio: React.FC = () => {
+  const { state } = usePlanner();
+  const isPro = hasProAccess(state);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const requirePro = (fn: () => void) => {
+    if (!isPro) {
+      triggerHaptic('medium');
+      setShowUpgradeModal(true);
+      return;
+    }
+    fn();
+  };
+
   // Tab state: 'breathing' or 'audio'
   const [activeTab, setActiveTab] = useState<'breathing' | 'audio'>(() => {
     if (typeof window !== 'undefined' && window.location.hash.toLowerCase().includes('garbh')) {
@@ -616,36 +630,42 @@ export const GuidedBreathingAudio: React.FC = () => {
 
   // Toggle Audio Playback
   const handleToggleAudio = () => {
-    triggerHaptic('medium');
-    const targetState = !isPlayingAudio;
-    setIsPlayingAudio(targetState);
+    requirePro(() => {
+      triggerHaptic('medium');
+      const targetState = !isPlayingAudio;
+      setIsPlayingAudio(targetState);
 
-    if (targetState) {
-      const track = AUDIO_TRACKS.find(t => t.id === selectedTrackId);
-      if (track) {
-        startSynthesis(track.synthType);
+      if (targetState) {
+        const track = AUDIO_TRACKS.find(t => t.id === selectedTrackId);
+        if (track) {
+          startSynthesis(track.synthType);
+        }
+      } else {
+        stopSynthesis();
       }
-    } else {
-      stopSynthesis();
-    }
+    });
   };
 
   const handleSelectTrack = (track: AudioTrack) => {
-    triggerHaptic('light');
-    setSelectedTrackId(track.id);
-    setIsPlayingAudio(true);
-    startSynthesis(track.synthType);
+    requirePro(() => {
+      triggerHaptic('light');
+      setSelectedTrackId(track.id);
+      setIsPlayingAudio(true);
+      startSynthesis(track.synthType);
+    });
   };
 
   const handleSetSleepTimer = (mins: number) => {
-    triggerHaptic('light');
-    if (sleepTimerMinutes === mins) {
-      setSleepTimerMinutes(null);
-      setSleepTimerRemainingSeconds(null);
-    } else {
-      setSleepTimerMinutes(mins);
-      setSleepTimerRemainingSeconds(mins * 60);
-    }
+    requirePro(() => {
+      triggerHaptic('light');
+      if (sleepTimerMinutes === mins) {
+        setSleepTimerMinutes(null);
+        setSleepTimerRemainingSeconds(null);
+      } else {
+        setSleepTimerMinutes(mins);
+        setSleepTimerRemainingSeconds(mins * 60);
+      }
+    });
   };
 
   // Breathing Timer Effect
@@ -680,8 +700,10 @@ export const GuidedBreathingAudio: React.FC = () => {
   }, [isBreathingActive, currentPhaseIndex, currentTechnique, targetCycles]);
 
   const handleToggleBreathing = () => {
-    triggerHaptic('medium');
-    setIsBreathingActive(!isBreathingActive);
+    requirePro(() => {
+      triggerHaptic('medium');
+      setIsBreathingActive(!isBreathingActive);
+    });
   };
 
   const handleResetBreathing = () => {
@@ -720,7 +742,7 @@ export const GuidedBreathingAudio: React.FC = () => {
   const activeAudioTrack = AUDIO_TRACKS.find(t => t.id === selectedTrackId) || AUDIO_TRACKS[0];
 
   return (
-    <Paywall featureName="BreathingAudio">
+    <>
     <div className="max-w-2xl mx-auto space-y-4 sm:space-y-5 pb-28 animate-fade-in">
       
       {/* 1. Context Banner */}
@@ -784,20 +806,20 @@ export const GuidedBreathingAudio: React.FC = () => {
               <div className="bg-white/90 rounded-xl p-3 border border-border/70 shadow-3xs space-y-1">
                 <div className="flex items-center gap-1.5 text-sage-dark font-bold text-[12px]">
                   <span className="text-base">🫁</span>
-                  <span>Placental Oxygen Flow</span>
+                  <span>Calm Diaphragmatic Rhythm</span>
                 </div>
                 <p className="text-[11px] text-medium leading-relaxed">
-                  Diaphragmatic exhalation activates parasympathetic vagal tone, dilating uterine arteries to deliver up to 28% more oxygenated blood to your baby.
+                  Slow diaphragmatic exhalation engages your body's natural relaxation response, easing physical tension and supporting steady mindful breathing.
                 </p>
               </div>
 
               <div className="bg-white/90 rounded-xl p-3 border border-border/70 shadow-3xs space-y-1">
                 <div className="flex items-center gap-1.5 text-rose-800 font-bold text-[12px]">
                   <span className="text-base">📉</span>
-                  <span>32% Cortisol Reduction</span>
+                  <span>Gentle Maternal Relaxation</span>
                 </div>
                 <p className="text-[11px] text-medium leading-relaxed">
-                  Surging stress hormones readily cross the placenta. Timed breath cadences rapidly clear adrenaline, stabilizing baby's baseline heart rate.
+                  Timed breath cadences help quiet everyday stress and encourage a calm resting rhythm for you and your baby.
                 </p>
               </div>
 
@@ -1267,6 +1289,11 @@ export const GuidedBreathingAudio: React.FC = () => {
         </div>
       )}
     </div>
-    </Paywall>
+    <ProUpgradeModal
+      isOpen={showUpgradeModal}
+      onClose={() => setShowUpgradeModal(false)}
+      featureTitle="Breathing & Garbh Sanskar"
+    />
+    </>
   );
 };

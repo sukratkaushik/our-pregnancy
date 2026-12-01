@@ -22,7 +22,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, onS
 
   return (
     <nav className="w-full bg-white/95 backdrop-blur-md border-t border-border/80 px-2 pb-[max(0.5rem,calc(env(safe-area-inset-bottom,0px)+0.2rem))] pt-1.5 shadow-[0_-4px_12px_rgba(0,0,0,0.03)]">
-      <div className="flex items-center justify-around max-w-lg mx-auto">
+      <div className="flex items-center justify-around max-w-lg md:max-w-2xl mx-auto">
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
           const IconComponent = tab.icon;

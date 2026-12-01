@@ -15,8 +15,7 @@ import { Task } from '../../types';
 import { NotificationSettingsModal } from './NotificationSettingsModal';
 import { RescheduleModal } from './RescheduleModal';
 import { DoctorModal } from './DoctorModal';
-import { ApplePaywallModal } from '../ApplePaywallModal';
-import { hasProAccess } from '../../utils/monetizationConfig';
+import { ProUpgradeModal } from '../ProUpgradeModal';
 import { ALL_PREGNANCY_TOOLS } from './toolsData';
 import { getAuthoritativeNextMilestone } from '../../data/clinicalSchedule';
 
@@ -53,7 +52,10 @@ import { SetupScreen } from '../SetupScreen';
 import { VisitsVaccinesSchedule } from '../sections/VisitsVaccinesSchedule';
 import { HospitalBagBabyPrep } from '../sections/HospitalBagBabyPrep';
 import { DeliveryCostSchemes } from '../sections/DeliveryCostSchemes';
-import { AdminPanel } from '../sections/AdminPanel';
+
+const AdminPanel = !__NATIVE_MOBILE__
+  ? React.lazy(() => import('../sections/AdminPanel').then(m => ({ default: m.AdminPanel })))
+  : (() => null);
 
 export const MobileShell: React.FC = () => {
   const { state, updateState } = usePlanner();
@@ -151,20 +153,6 @@ export const MobileShell: React.FC = () => {
     }
   };
 
-  const stateRef = useRef(state);
-  stateRef.current = state;
-
-  const PRO_TOOL_TITLES: Record<string, string> = {
-    foodscanner: 'AI Food & Calorie Guide',
-    askourpregnancy: 'Ask OPIN AI',
-    babynames: 'AI Baby Names',
-    breathing: 'Breathing & Garbh Sanskar',
-    garbhsanskar: 'Breathing & Garbh Sanskar',
-    travel: 'Safe Travel Guide',
-    'medical-reports': 'Personal Pregnancy Vault',
-    partnersync: 'Real-Time Partner Sync',
-  };
-
   const openUpgradeModal = (featureTitle: string = 'Our Pregnancy Pro') => {
     triggerHaptic('medium');
     setPricingFeatureTitle(featureTitle);
@@ -172,10 +160,6 @@ export const MobileShell: React.FC = () => {
   };
 
   const handleOpenTool = (toolId: string) => {
-    if (!hasProAccess(stateRef.current) && PRO_TOOL_TITLES[toolId]) {
-      openUpgradeModal(PRO_TOOL_TITLES[toolId]);
-      return;
-    }
     triggerHaptic('light');
     setActiveToolId(toolId);
     scrollToTop();
@@ -219,8 +203,8 @@ export const MobileShell: React.FC = () => {
       case 'breathing':
       case 'garbhsanskar': return <GuidedBreathingAudio />;
       case 'feedback': return <Feedback />;
-      case 'profile': return <Profile onOpenAdmin={() => { setActiveToolId('admin-panel'); }} />;
-      case 'admin-panel': return <AdminPanel />;
+      case 'profile': return <Profile onOpenAdmin={!__NATIVE_MOBILE__ ? () => { setActiveToolId('admin-panel'); } : undefined} />;
+      case 'admin-panel': return !__NATIVE_MOBILE__ ? <React.Suspense fallback={null}><AdminPanel /></React.Suspense> : <KickCounter />;
       case 'setup': return <SetupScreen isMobileSubview onComplete={() => setActiveToolId(null)} onCancel={() => setActiveToolId(null)} />;
       case 'guide': return <UserFlowGuide onNavigate={handleOpenTool} />;
       default: return <KickCounter />;
@@ -237,7 +221,7 @@ export const MobileShell: React.FC = () => {
           onOpenPricing={() => openUpgradeModal('Our Pregnancy Pro')}
           onOpenQuickLog={() => setShowQuickLogSheet(true)}
           onOpenDoctor={() => setShowDoctorModal(true)}
-          onOpenAdmin={() => setShowAdminModal(true)}
+          onOpenAdmin={!__NATIVE_MOBILE__ ? () => setShowAdminModal(true) : undefined}
         />
       </div>
 
@@ -245,16 +229,16 @@ export const MobileShell: React.FC = () => {
       <main
         ref={mainScrollRef}
         className={`flex-1 ${
-          activeToolId === 'askourpregnancy' && Boolean(state.isPremium || state.planTier === 'premium' || state.isAdmin)
+          activeToolId === 'askourpregnancy'
             ? 'overflow-hidden flex flex-col pb-1'
             : 'overflow-y-auto overscroll-contain'
-        } px-3 xs:px-3.5 sm:px-4 pt-2.5 max-w-lg mx-auto w-full custom-scrollbar`}
+        } px-3 xs:px-3.5 sm:px-5 md:px-8 pt-2.5 max-w-lg md:max-w-3xl lg:max-w-4xl mx-auto w-full custom-scrollbar`}
         style={{ WebkitOverflowScrolling: 'touch' }}
       >
         {activeToolId ? (
           /* Tool Detail View */
           <div className={`animate-in fade-in duration-150 ${
-            activeToolId === 'askourpregnancy' && Boolean(state.isPremium || state.planTier === 'premium' || state.isAdmin)
+            activeToolId === 'askourpregnancy'
               ? 'flex-1 min-h-0 flex flex-col'
               : 'space-y-4 pb-28'
           }`}>
@@ -293,7 +277,7 @@ export const MobileShell: React.FC = () => {
             </div>
 
             {/* Tool Body - direct clean rendering without squishing into duplicate box */}
-            <div className={`w-full ${activeToolId === 'askourpregnancy' && Boolean(state.isPremium || state.planTier === 'premium' || state.isAdmin) ? 'flex-1 min-h-0 flex flex-col pt-2' : ''}`}>
+            <div className={`w-full ${activeToolId === 'askourpregnancy' ? 'flex-1 min-h-0 flex flex-col pt-2' : ''}`}>
               {renderActiveToolContent(activeToolId)}
             </div>
           </div>
@@ -462,23 +446,23 @@ export const MobileShell: React.FC = () => {
 
           {/* Full-width Scrollable Content Container */}
           <div 
-            className="flex-1 overflow-y-auto overscroll-contain px-3 xs:px-4 sm:px-6 py-4 pb-28 max-w-lg mx-auto w-full custom-scrollbar"
+            className="flex-1 overflow-y-auto overscroll-contain px-3 xs:px-4 sm:px-6 py-4 pb-28 max-w-lg md:max-w-2xl mx-auto w-full custom-scrollbar"
             style={{ WebkitOverflowScrolling: 'touch' }}
           >
             <Profile 
               isMobileModal={true} 
               onClose={() => setShowProfileModal(false)}
-              onOpenAdmin={() => {
+              onOpenAdmin={!__NATIVE_MOBILE__ ? () => {
                 setShowProfileModal(false);
                 setShowAdminModal(true);
-              }}
+              } : undefined}
             />
           </div>
         </div>
       )}
 
-      {/* Admin Suite Modal (Full-Screen Native View) */}
-      {showAdminModal && (
+      {/* Admin Suite Modal (Full-Screen Web Admin View only) */}
+      {!__NATIVE_MOBILE__ && showAdminModal && (
         <div className="fixed inset-0 z-50 bg-[#FDFBF7] flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-250">
           {/* Native Top App Bar */}
           <div className="shrink-0 bg-[#FDFBF7] border-b border-border/80 px-4 py-3 flex items-center justify-between pt-[max(0.5rem,calc(env(safe-area-inset-top,0px)+0.25rem))]">
@@ -514,13 +498,15 @@ export const MobileShell: React.FC = () => {
             className="flex-1 overflow-y-auto overscroll-contain px-3 xs:px-4 sm:px-6 py-3.5 pb-28 max-w-3xl mx-auto w-full custom-scrollbar"
             style={{ WebkitOverflowScrolling: 'touch' }}
           >
-            <AdminPanel isMobileModal={true} />
+            <React.Suspense fallback={null}>
+              <AdminPanel isMobileModal={true} />
+            </React.Suspense>
           </div>
         </div>
       )}
 
       {/* Native Mobile Paywall Modal (Google Play on Android / StoreKit 2 on iOS) */}
-      <ApplePaywallModal
+      <ProUpgradeModal
         isOpen={showPricingModal}
         onClose={() => setShowPricingModal(false)}
         featureTitle={pricingFeatureTitle}
@@ -541,7 +527,7 @@ export const MobileShell: React.FC = () => {
           onClick={() => setShowAddRitualsModal(false)}
         >
           <div 
-            className="bg-white rounded-t-3xl p-5 pb-[max(2.5rem,calc(env(safe-area-inset-bottom,0px)+1.5rem))] w-full max-w-lg shadow-2xl relative max-h-[82vh] flex flex-col"
+            className="bg-white rounded-t-3xl p-5 pb-[max(2.5rem,calc(env(safe-area-inset-bottom,0px)+1.5rem))] w-full max-w-lg md:max-w-2xl shadow-2xl relative max-h-[82vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-12 h-1 bg-border rounded-full mx-auto mb-3 shrink-0" />

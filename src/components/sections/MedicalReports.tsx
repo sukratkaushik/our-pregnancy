@@ -27,10 +27,12 @@ import { httpsCallable } from 'firebase/functions';
 import { functions } from '../../firebase';
 import { isGeminiSupported, callGeminiMedicalReport } from '../../utils/geminiClient';
 import { checkAndIncrementFairUse } from '../../utils/fairUseLimiter';
-import { Paywall } from '../Paywall';
 import { ContextBanner } from '../ContextBanner';
 import { AiConsentPrompt, isAiConsentBlocked } from '../AiConsentPrompt';
 import { compressImage } from '../../utils/imageCompression';
+import { triggerHaptic } from '../../utils/nativeBridge';
+import { hasProAccess } from '../../utils/monetizationConfig';
+import { ProUpgradeModal } from '../ProUpgradeModal';
 
 const formatBytes = (bytes: number, decimals = 2) => {
   if (!bytes) return '0 Bytes';
@@ -68,6 +70,16 @@ export const MedicalReports: React.FC = () => {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const { state } = usePlanner();
+  const isPro = hasProAccess(state);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const requirePro = (fn: () => void) => {
+    if (!isPro) {
+      triggerHaptic('medium');
+      setShowUpgradeModal(true);
+      return;
+    }
+    fn();
+  };
   const [previewReport, setPreviewReport] = useState<MedicalReport | null>(null);
   const [analyzingMap, setAnalyzingMap] = useState<Record<string, boolean>>({});
   const [analysisErrorMap, setAnalysisErrorMap] = useState<Record<string, string | null>>({});
@@ -75,6 +87,11 @@ export const MedicalReports: React.FC = () => {
   const [isExportingDoctorSheet, setIsExportingDoctorSheet] = useState(false);
 
   const handleExportDoctorSummary = async () => {
+    if (!isPro) {
+      triggerHaptic('medium');
+      setShowUpgradeModal(true);
+      return;
+    }
     try {
       setIsExportingDoctorSheet(true);
       const { exportDoctorVisitSummaryPdf } = await import('../../utils/pdfExport');
@@ -87,6 +104,11 @@ export const MedicalReports: React.FC = () => {
   };
 
   const handleExportCarePlan = async () => {
+    if (!isPro) {
+      triggerHaptic('medium');
+      setShowUpgradeModal(true);
+      return;
+    }
     try {
       setIsExportingCarePlan(true);
       const { exportCarePlanPdf } = await import('../../utils/pdfExport');
@@ -202,6 +224,11 @@ export const MedicalReports: React.FC = () => {
   const handleDrop = async (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragOver(false);
+    if (!isPro) {
+      triggerHaptic('medium');
+      setShowUpgradeModal(true);
+      return;
+    }
 
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       await processFile(e.dataTransfer.files[0]);
@@ -236,6 +263,11 @@ export const MedicalReports: React.FC = () => {
   };
 
   const runAIAnalysis = async (report: MedicalReport) => {
+    if (!isPro) {
+      triggerHaptic('medium');
+      setShowUpgradeModal(true);
+      return;
+    }
     if (isAiConsentBlocked(state.aiProcessingConsent)) {
       setAnalysisErrorMap(prev => ({
         ...prev,
@@ -340,7 +372,7 @@ export const MedicalReports: React.FC = () => {
   };
 
   return (
-    <Paywall featureName="EhrExports">
+    <>
       <div className="animate-in fade-in duration-300">
         {/* Top Context Banner */}
         <ContextBanner
@@ -351,6 +383,9 @@ export const MedicalReports: React.FC = () => {
           {/* Left Column: Upload Area */}
           <div className="flex flex-col gap-4">
             <div
+              onClick={() => {
+                if (!isPro) requirePro(() => {});
+              }}
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
@@ -360,13 +395,15 @@ export const MedicalReports: React.FC = () => {
                   : 'border-border/80 hover:border-sage-light hover:shadow-2xs'
                 }`}
             >
-              <input
-                type="file"
-                onChange={handleFileChange}
-                accept=".pdf,image/png,image/jpeg,image/jpg,image/webp"
-                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                disabled={isUploading}
-              />
+              {isPro && (
+                <input
+                  type="file"
+                  onChange={handleFileChange}
+                  accept=".pdf,image/png,image/jpeg,image/jpg,image/webp"
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  disabled={isUploading}
+                />
+              )}
 
               <div className="w-13 h-13 bg-sage-pale/50 text-sage rounded-full flex items-center justify-center mb-3 transition-transform duration-300 group-hover:scale-105">
                 <UploadCloud className="w-7 h-7" />
@@ -698,6 +735,11 @@ export const MedicalReports: React.FC = () => {
           </div>
         )}
       </div>
-    </Paywall>
+      <ProUpgradeModal
+        isOpen={showUpgradeModal}
+        onClose={() => setShowUpgradeModal(false)}
+        featureTitle="Personal Pregnancy Vault"
+      />
+    </>
   );
 };

@@ -11,23 +11,29 @@ import { EmailVerificationGate } from './components/EmailVerificationGate';
 
 // Lazy-load top-level page routes for ultra-lean initial bundle
 const SetupScreen = React.lazy(() => import('./components/SetupScreen').then(m => ({ default: m.SetupScreen })));
-const Dashboard = React.lazy(() => import('./components/Dashboard').then(m => ({ default: m.Dashboard })));
+const Dashboard = !__NATIVE_MOBILE__
+  ? React.lazy(() => import('./components/Dashboard').then(m => ({ default: m.Dashboard })))
+  : React.lazy(() => import('./components/mobile/MobileShell').then(m => ({ default: m.MobileShell })));
 const LandingPage = React.lazy(() => import('./landing/LandingPage').then(m => ({ default: m.LandingPage })));
 const TeamPage = React.lazy(() => import('./landing/TeamPage').then(m => ({ default: m.TeamPage })));
 const BlogsPage = React.lazy(() => import('./landing/BlogsPage').then(m => ({ default: m.BlogsPage })));
 const CareersPage = React.lazy(() => import('./landing/CareersPage').then(m => ({ default: m.CareersPage })));
 const PrivacyPolicy = React.lazy(() => import('./components/LegalPages').then(m => ({ default: m.PrivacyPolicy })));
 const TermsOfService = React.lazy(() => import('./components/LegalPages').then(m => ({ default: m.TermsOfService })));
-const CheckoutPage = React.lazy(() => import('./components/CheckoutPage').then(m => ({ default: m.CheckoutPage })));
+const CheckoutPage = !__NATIVE_MOBILE__
+  ? React.lazy(() => import('./components/CheckoutPage').then(m => ({ default: m.CheckoutPage })))
+  : (() => null);
 import { auth } from './firebase';
 import { onAuthStateChanged, applyActionCode } from 'firebase/auth';
 import { navigate, normalizeLegacyHash } from './utils/navigation';
-import { initStatusBar, registerBackButtonHandler, isNativeApp, getPlatform } from './utils/nativeBridge';
+import { initStatusBar, registerBackButtonHandler, isNativeApp } from './utils/nativeBridge';
 import { ComplianceConsentModal } from './components/ComplianceConsentModal';
 import { App as CapApp } from '@capacitor/app';
 import { isBiometricLockEnabled, BIOMETRIC_GRACE_PERIOD_MS } from './utils/biometricService';
 import { BiometricSecurityOverlay } from './components/BiometricSecurityOverlay';
-import { APP_STORE_URL, PLAY_STORE_URL } from './components/CrossPlatformUpgradeModal';
+
+const APP_STORE_URL = "https://apps.apple.com/app/id6829164182";
+const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=in.ourpregnancy.bloom";
 
 const AppContent: React.FC = () => {
   const { state, updateState } = usePlanner();
@@ -163,9 +169,9 @@ const AppContent: React.FC = () => {
     content = <PrivacyPolicy />;
   } else if (currentPath === '/terms') {
     content = <TermsOfService />;
-  } else if (currentPath.startsWith('/checkout') || currentPath.startsWith('/payment') || currentPath.startsWith('/upgrade')) {
+  } else if (!__NATIVE_MOBILE__ && (currentPath.startsWith('/checkout') || currentPath.startsWith('/payment') || currentPath.startsWith('/upgrade'))) {
     content = isNativeApp() ? <LandingPage /> : <CheckoutPage />;
-  } else if (currentPath === '/app' || currentPath === '/download') {
+  } else if (!__NATIVE_MOBILE__ && (currentPath === '/app' || currentPath === '/download')) {
     if (typeof window !== 'undefined') {
       const ua = navigator.userAgent || '';
       if (/iPhone|iPad|iPod/i.test(ua)) {
@@ -181,7 +187,7 @@ const AppContent: React.FC = () => {
     content = <SplashScreen />;
   } else if (currentPath.startsWith('/dashboard') || currentPath === '/setup') {
     // Protected Routes Security Guard: Zero-Trust Verification Check
-    if (!user) {
+    if (!user && !isNativeApp() && !state.isSetup) {
       // Unauthenticated visitor -> Landing Page
       content = <LandingPage />;
     } else if (user && !isVerifiedUser) {
@@ -199,7 +205,7 @@ const AppContent: React.FC = () => {
       // Setup Done -> Dashboard
       content = <Dashboard />;
     } else {
-      // Authenticated + Verified + Needs Setup (or explicit /setup) -> Setup Screen
+      // Authenticated + Verified + Needs Setup (or explicit /setup / native offline) -> Setup Screen
       content = (
         <SetupScreen
           onComplete={() => {

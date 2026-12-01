@@ -9,6 +9,7 @@ import { ArrowLeft, Loader2, Gift, CheckCircle } from 'lucide-react';
 export const CURRENT_POLICY_VERSION = '2026-04';
 
 function extractReferralFromUrl(): string {
+  if (__NATIVE_MOBILE__) return '';
   try {
     const searchParams = new URLSearchParams(window.location.search);
     const fromSearch = searchParams.get('ref') || searchParams.get('promo') || searchParams.get('code') || searchParams.get('clinic');
@@ -173,8 +174,9 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   const [partnerSit, setPartnerSit] = useState(state.partnerSit || 'partner');
   const [dietPref, setDietPref] = useState(state.dietPref || 'vegetarian');
   const [flags, setFlags] = useState<Record<string, boolean>>(state.flags || {});
-  const [promoInput, setPromoInput] = useState<string>(extractReferralFromUrl);
+  const [promoInput, setPromoInput] = useState<string>(() => (__NATIVE_MOBILE__ ? '' : extractReferralFromUrl()));
   const [promoApplied, setPromoApplied] = useState<boolean>(() => {
+    if (__NATIVE_MOBILE__) return false;
     const code = extractReferralFromUrl();
     return code === 'VIP_PARTNER_CODE' || code === 'OPIN30';
   });
@@ -252,39 +254,41 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
         aiProcessingConsent: hasAiConsented,
       });
 
-      // 4. Activate Doctor / Clinic Referral Pass if valid code provided
-      const cleanedPromo = promoInput.trim().toUpperCase();
-      if (cleanedPromo === 'VIP_PARTNER_CODE' || cleanedPromo === 'OPIN30') {
-        const freeMonths = cleanedPromo === 'VIP_PARTNER_CODE' ? 3 : 1;
-        const expiryTimestamp = Date.now() + freeMonths * 30 * 24 * 60 * 60 * 1000;
-        const expiryIso = new Date(expiryTimestamp).toISOString();
+      // 4. Activate Doctor / Clinic Referral Pass if valid code provided (Web only)
+      if (!__NATIVE_MOBILE__) {
+        const cleanedPromo = promoInput.trim().toUpperCase();
+        if (cleanedPromo === 'VIP_PARTNER_CODE' || cleanedPromo === 'OPIN30') {
+          const freeMonths = cleanedPromo === 'VIP_PARTNER_CODE' ? 3 : 1;
+          const expiryTimestamp = Date.now() + freeMonths * 30 * 24 * 60 * 60 * 1000;
+          const expiryIso = new Date(expiryTimestamp).toISOString();
 
-        if (auth.currentUser) {
-          updateUserSubscription(auth.currentUser.uid, 'premium', freeMonths).catch((subErr) => {
-            console.warn('[REFERRAL PROMO ACTIVATION WARNING]:', subErr);
+          if (auth.currentUser) {
+            updateUserSubscription(auth.currentUser.uid, 'premium', freeMonths).catch((subErr) => {
+              console.warn('[REFERRAL PROMO ACTIVATION WARNING]:', subErr);
+            });
+            const userRef = doc(db, 'users', auth.currentUser.uid);
+            setDoc(userRef, {
+              clinicReferralCode: cleanedPromo,
+              referralActivatedAt: serverTimestamp(),
+            }, { merge: true }).catch((e) => console.warn('Referral sync warning:', e));
+          }
+
+          updateState({
+            planTier: 'premium',
+            isPremium: true,
+            premiumPlan: freeMonths >= 12 ? 'annual' : 'monthly',
+            planExpiry: expiryTimestamp,
+            premiumExpiry: expiryIso,
           });
-          const userRef = doc(db, 'users', auth.currentUser.uid);
-          setDoc(userRef, {
-            clinicReferralCode: cleanedPromo,
-            referralActivatedAt: serverTimestamp(),
-          }, { merge: true }).catch((e) => console.warn('Referral sync warning:', e));
+
+          try {
+            localStorage.setItem('opin_active_promo', JSON.stringify({
+              code: cleanedPromo,
+              freeMonths,
+              activatedAt: Date.now(),
+            }));
+          } catch (_) {}
         }
-
-        updateState({
-          planTier: 'premium',
-          isPremium: true,
-          premiumPlan: freeMonths >= 12 ? 'annual' : 'monthly',
-          planExpiry: expiryTimestamp,
-          premiumExpiry: expiryIso,
-        });
-
-        try {
-          localStorage.setItem('opin_active_promo', JSON.stringify({
-            code: cleanedPromo,
-            freeMonths,
-            activatedAt: Date.now(),
-          }));
-        } catch (_) {}
       }
 
       // 5. Smooth transition to Dashboard
@@ -471,52 +475,54 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
           </div>
         </div>
 
-        {/* Clinic & Doctor Referral VIP Gift Code */}
-        <div className="mt-6 p-4 rounded-[12px] bg-white border border-border/80 hover:border-sage/40 transition-colors">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-semibold tracking-[1.2px] uppercase text-medium flex items-center gap-1.5">
-              <Gift className="w-3.5 h-3.5 text-sage" /> Doctor or Clinic VIP Gift Code
-            </span>
-            {promoApplied && (
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                <CheckCircle className="w-3 h-3 text-emerald-600" />
-                {promoInput.trim().toUpperCase() === 'VIP_PARTNER_CODE' ? '90 Days Free Doctor Pass Active' : '30 Days Free Pass Active'}
+        {/* Clinic & Doctor Referral VIP Gift Code (Web only) */}
+        {!__NATIVE_MOBILE__ && (
+          <div className="mt-6 p-4 rounded-[12px] bg-white border border-border/80 hover:border-sage/40 transition-colors">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-semibold tracking-[1.2px] uppercase text-medium flex items-center gap-1.5">
+                <Gift className="w-3.5 h-3.5 text-sage" /> Doctor or Clinic VIP Gift Code
               </span>
-            )}
-          </div>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              placeholder="e.g. VIP_PARTNER_CODE or clinic code"
-              value={promoInput}
-              onChange={(e) => {
-                const val = e.target.value.toUpperCase();
-                setPromoInput(val);
-                setPromoApplied(val.trim() === 'VIP_PARTNER_CODE' || val.trim() === 'OPIN30');
-              }}
-              className="flex-1 px-3 py-2 text-[13px] border border-border rounded-[8px] focus:outline-none focus:border-sage uppercase tracking-wider font-mono text-charcoal bg-sand/20"
-            />
-            {promoInput.trim() && !promoApplied && (
-              <button
-                type="button"
-                onClick={() => {
-                  const cleaned = promoInput.trim().toUpperCase();
-                  if (cleaned === 'VIP_PARTNER_CODE' || cleaned === 'OPIN30') {
-                    setPromoApplied(true);
-                  } else {
-                    alert('Invalid clinic code. Standard codes are VIP_PARTNER_CODE (90 days free) or OPIN30 (30 days free).');
-                  }
+              {promoApplied && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                  <CheckCircle className="w-3 h-3 text-emerald-600" />
+                  {promoInput.trim().toUpperCase() === 'VIP_PARTNER_CODE' ? '90 Days Free Doctor Pass Active' : '30 Days Free Pass Active'}
+                </span>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                placeholder="e.g. VIP_PARTNER_CODE or clinic code"
+                value={promoInput}
+                onChange={(e) => {
+                  const val = e.target.value.toUpperCase();
+                  setPromoInput(val);
+                  setPromoApplied(val.trim() === 'VIP_PARTNER_CODE' || val.trim() === 'OPIN30');
                 }}
-                className="px-3 py-2 bg-sage text-white text-[12px] font-medium rounded-[8px] hover:bg-sage-dark transition-colors cursor-pointer"
-              >
-                Apply
-              </button>
-            )}
+                className="flex-1 px-3 py-2 text-[13px] border border-border rounded-[8px] focus:outline-none focus:border-sage uppercase tracking-wider font-mono text-charcoal bg-sand/20"
+              />
+              {promoInput.trim() && !promoApplied && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const cleaned = promoInput.trim().toUpperCase();
+                    if (cleaned === 'VIP_PARTNER_CODE' || cleaned === 'OPIN30') {
+                      setPromoApplied(true);
+                    } else {
+                      alert('Invalid clinic code. Standard codes are VIP_PARTNER_CODE (90 days free) or OPIN30 (30 days free).');
+                    }
+                  }}
+                  className="px-3 py-2 bg-sage text-white text-[12px] font-medium rounded-[8px] hover:bg-sage-dark transition-colors cursor-pointer"
+                >
+                  Apply
+                </button>
+              )}
+            </div>
+            <p className="text-[11px] text-medium/80 mt-1.5">
+              If your OB-GYN, midwife, or clinic gave you an acrylic standee QR code, enter it here for complimentary full VIP access.
+            </p>
           </div>
-          <p className="text-[11px] text-medium/80 mt-1.5">
-            If your OB-GYN, midwife, or clinic gave you an acrylic standee QR code, enter it here for complimentary full VIP access.
-          </p>
-        </div>
+        )}
 
         <div className="mt-6">
           <label className="flex items-start gap-3 cursor-pointer p-3 border-[1.5px] border-border rounded-[12px] hover:border-sage-light transition-colors bg-white">

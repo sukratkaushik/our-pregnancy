@@ -2,13 +2,14 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { usePlanner } from '../../store';
 import { db } from '../../db';
 import Markdown from 'react-markdown';
-import { Send, Loader2, Sparkles, Paperclip, X, ShieldCheck } from 'lucide-react';
-import { Paywall } from '../Paywall';
+import { Send, Loader2, Sparkles, Paperclip, X, ShieldCheck, Crown } from 'lucide-react';
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../../firebase';
 import { isPregnancyRelated } from '../../utils/pregnancyClassifier';
 import { AiConsentPrompt, isAiConsentBlocked } from '../AiConsentPrompt';
 import { triggerHaptic } from '../../utils/nativeBridge';
+import { hasProAccess } from '../../utils/monetizationConfig';
+import { ProUpgradeModal } from '../ProUpgradeModal';
 import { isGeminiSupported, callGeminiChat } from '../../utils/geminiClient';
 import { checkAndIncrementFairUse } from '../../utils/fairUseLimiter';
 import { ContextBanner } from '../ContextBanner';
@@ -152,6 +153,8 @@ Here are general educational prenatal wellness considerations from established m
 
 export const AskOurPregnancy: React.FC = () => {
   const { state } = usePlanner();
+  const isPro = hasProAccess(state);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [input, setInput] = useState('');
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
   const [messages, setMessages] = useState<{ role: 'user' | 'model', text: string }[]>([
@@ -279,6 +282,11 @@ Your goal is to provide supportive, educational, and easy-to-understand wellness
   };
 
   const handleSend = async (customQuery?: string) => {
+    if (!isPro) {
+      triggerHaptic('medium');
+      setShowUpgradeModal(true);
+      return;
+    }
     const rawText = customQuery !== undefined ? customQuery : input;
     if ((!rawText.trim() && !attachedFile) || isLoading) return;
 
@@ -402,7 +410,7 @@ Your goal is to provide supportive, educational, and easy-to-understand wellness
   ];
 
   return (
-    <Paywall featureName="AskOurPregnancy">
+    <>
       <div className="flex flex-col flex-1 min-h-0 h-full sm:h-[720px] w-full space-y-2">
         {/* Context Banner */}
         <div className="shrink-0 [&>*]:mb-0 space-y-2">
@@ -429,9 +437,23 @@ Your goal is to provide supportive, educational, and easy-to-understand wellness
                 </span>
               </div>
             </div>
-            <span className="text-[10px] font-bold text-sage-dark bg-sage-pale px-2.5 py-0.5 rounded-full border border-sage/20 shrink-0">
-              {gestationalInfo.weeks !== 'Unknown' ? `Week ${gestationalInfo.weeks.replace(' weeks', '')} • Active` : 'Active'}
-            </span>
+            {isPro ? (
+              <span className="text-[10px] font-bold text-sage-dark bg-sage-pale px-2.5 py-0.5 rounded-full border border-sage/20 shrink-0">
+                {gestationalInfo.weeks !== 'Unknown' ? `Week ${gestationalInfo.weeks.replace(' weeks', '')} • Active` : 'Active'}
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('medium');
+                  setShowUpgradeModal(true);
+                }}
+                className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wide text-amber-900 bg-amber-100 hover:bg-amber-200 px-2.5 py-0.5 rounded-full border border-amber-300/70 cursor-pointer shrink-0"
+              >
+                <Crown size={10} className="text-amber-700" />
+                <span>PRO</span>
+              </button>
+            )}
           </div>
 
           {/* Scrollable Message List */}
@@ -531,7 +553,15 @@ Your goal is to provide supportive, educational, and easy-to-understand wellness
                 <AiConsentPrompt />
               </div>
             ) : (
-              <div className="flex items-center gap-1.5 bg-white border border-border/90 focus-within:border-sage focus-within:ring-2 focus-within:ring-sage/20 rounded-2xl px-2 py-1 transition-all shadow-3xs">
+              <div
+                onClick={() => {
+                  if (!isPro) {
+                    triggerHaptic('medium');
+                    setShowUpgradeModal(true);
+                  }
+                }}
+                className="flex items-center gap-1.5 bg-white border border-border/90 focus-within:border-sage focus-within:ring-2 focus-within:ring-sage/20 rounded-2xl px-2 py-1 transition-all shadow-3xs"
+              >
                 <input
                   type="file"
                   ref={fileInputRef}
@@ -542,7 +572,15 @@ Your goal is to provide supportive, educational, and easy-to-understand wellness
 
                 <button
                   type="button"
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!isPro) {
+                      triggerHaptic('medium');
+                      setShowUpgradeModal(true);
+                      return;
+                    }
+                    fileInputRef.current?.click();
+                  }}
                   disabled={isLoading}
                   className="p-1.5 text-sage hover:bg-sage-pale/60 rounded-xl transition-colors cursor-pointer shrink-0 disabled:opacity-40"
                   title="Attach Report (PDF / Text)"
@@ -552,23 +590,37 @@ Your goal is to provide supportive, educational, and easy-to-understand wellness
                 </button>
 
                 <textarea
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
+                  value={isPro ? input : ''}
+                  readOnly={!isPro}
+                  onChange={(e) => {
+                    if (!isPro) return;
+                    setInput(e.target.value);
+                  }}
+                  onFocus={(e) => {
+                    if (!isPro) {
+                      e.currentTarget.blur();
+                      triggerHaptic('medium');
+                      setShowUpgradeModal(true);
+                    }
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault();
                       handleSend();
                     }
                   }}
-                  placeholder="Ask about diet, scans, symptoms..."
+                  placeholder={isPro ? "Ask about diet, scans, symptoms..." : "Upgrade to Pro to ask OPIN AI..."}
                   className="flex-1 bg-transparent border-0 focus:outline-none focus:ring-0 text-[13px] text-charcoal placeholder:text-medium/60 py-1.5 resize-none min-h-[22px] max-h-[90px] leading-relaxed"
                   rows={1}
                 />
 
                 <button
                   type="button"
-                  onClick={() => handleSend()}
-                  disabled={(!input.trim() && !attachedFile) || isLoading}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleSend();
+                  }}
+                  disabled={isPro ? ((!input.trim() && !attachedFile) || isLoading) : false}
                   className="p-2 bg-sage text-white rounded-xl disabled:opacity-30 disabled:cursor-not-allowed hover:bg-sage-dark active:scale-95 transition-all cursor-pointer shrink-0 shadow-3xs"
                   aria-label="Send message"
                 >
@@ -583,6 +635,11 @@ Your goal is to provide supportive, educational, and easy-to-understand wellness
           </div>
         </div>
       </div>
-    </Paywall>
+      <ProUpgradeModal
+        isOpen={showUpgradeModal}
+        onClose={() => setShowUpgradeModal(false)}
+        featureTitle="Ask OPIN AI"
+      />
+    </>
   );
 };

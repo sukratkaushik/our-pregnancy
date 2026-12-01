@@ -54,7 +54,7 @@ platform :android do
     sh("cd '#{project_root}' && node scripts/version-sync.mjs --check")
 
     UI.message("⚡ Building production web bundle & syncing Capacitor Android...")
-    sh("cd '#{project_root}' && npm run build && npx cap sync android")
+    sh("cd '#{project_root}' && npm run build:native && npx cap sync android")
 
     UI.message("🔨 Compiling signed Android Release APK & AAB...")
     gradle(

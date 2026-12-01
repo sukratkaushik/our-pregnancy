@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { usePlanner } from '../../store';
 import { triggerHaptic } from '../../utils/nativeBridge';
+import { hasProAccess } from '../../utils/monetizationConfig';
 import { ClinicalDisclaimer } from '../ClinicalDisclaimer';
-import { Paywall } from '../Paywall';
+import { ProUpgradeModal } from '../ProUpgradeModal';
 import { 
   Plane, 
   Car, 
@@ -294,6 +295,16 @@ const POPULAR_DESTINATIONS: Record<string, DestinationCareData> = {
 
 export const SafeTravel: React.FC = () => {
   const { state } = usePlanner();
+  const isPro = hasProAccess(state);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const requirePro = (fn: () => void) => {
+    if (!isPro) {
+      triggerHaptic('medium');
+      setShowUpgradeModal(true);
+      return;
+    }
+    fn();
+  };
   const [activeTab, setActiveTab] = useState<'calculator' | 'checklist'>('calculator');
   const [gestationalStage, setGestationalStage] = useState<GestationalStage>('t2');
   const [travelMethod, setTravelMethod] = useState<TravelMethod>('flying');
@@ -329,38 +340,39 @@ export const SafeTravel: React.FC = () => {
   });
   const [isLocating, setIsLocating] = useState(false);
 
-  // Automatically fetch mother's current local device city & real-time weather via GPS / IP
-  const fetchLiveLocation = async (forceRefresh = false) => {
-    if (deviceWeather && !forceRefresh) return;
+  // Fetch city-level weather ONLY when user explicitly looks up a typed destination city
+  const fetchCityWeather = async (cityOverride?: string) => {
+    const cityQuery = (cityOverride ?? destinationInfo).trim();
+    if (!cityQuery) {
+      showToast('Enter a destination city first to look up live weather');
+      return;
+    }
 
     setIsLocating(true);
     try {
       let lat: number | null = null;
       let lon: number | null = null;
-      let detectedCity = '';
+      let detectedCity = cityQuery;
       let detectedRegion = '';
       let detectedCountry = '';
       let detectedCountryCode = '';
 
-      // Step 1: IP Geolocation (Instant, high accuracy for city/region, non-blocking, zero permission prompts)
-      try {
-        const ipRes = await fetch('https://ipwho.is/');
-        if (ipRes.ok) {
-          const ipData = await ipRes.json();
-          if (ipData && ipData.success) {
-            detectedCity = ipData.city || '';
-            detectedRegion = ipData.region || '';
-            detectedCountry = ipData.country || '';
-            detectedCountryCode = ipData.country_code || '';
-            lat = ipData.latitude;
-            lon = ipData.longitude;
-          }
+      const geoRes = await fetch(
+        `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityQuery)}&count=1&language=en&format=json`
+      );
+      if (geoRes.ok) {
+        const geoData = await geoRes.json();
+        const top = geoData?.results?.[0];
+        if (top) {
+          detectedCity = top.name || cityQuery;
+          detectedRegion = top.admin1 || '';
+          detectedCountry = top.country || '';
+          detectedCountryCode = top.country_code || '';
+          lat = top.latitude;
+          lon = top.longitude;
         }
-      } catch (err) {
-        console.warn('IP geolocation query unavailable:', err);
       }
 
-      // Step 2: Fetch real-time weather from Open-Meteo
       if (lat !== null && lon !== null) {
         const weatherRes = await fetch(
           `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code,uv_index`
@@ -375,7 +387,6 @@ export const SafeTravel: React.FC = () => {
             const uvVal = current.uv_index ?? 0;
             const humidityVal = Math.round(current.relative_humidity_2m ?? 50);
 
-            // Decode WMO weather code
             let condition = 'Mild & Clear';
             if (code === 0) condition = 'Clear Sky';
             else if (code <= 3) condition = 'Partly Cloudy';
@@ -386,13 +397,11 @@ export const SafeTravel: React.FC = () => {
             else if (code >= 80 && code <= 82) condition = 'Passing Showers';
             else if (code >= 95) condition = 'Thunderstorms';
 
-            // UV index assessment
             let uvRating = `Moderate (UV ${Math.round(uvVal)})`;
             if (uvVal < 3) uvRating = `Low (UV ${Math.round(uvVal)})`;
             else if (uvVal >= 6 && uvVal < 8) uvRating = `High (UV ${Math.round(uvVal)})`;
             else if (uvVal >= 8) uvRating = `Very High (UV ${Math.round(uvVal)})`;
 
-            // Clinically backed maternal climate advice based on live ambient environment
             let advice = 'Temperate outdoor weather. Maintain standard hydration (250ml/hour), wear comfortable flat shoes, and schedule routine rest.';
             if (tempC >= 28) {
               advice = 'High ambient heat accelerates maternal fluid loss. Drink sealed water, avoid direct midday sun (11 AM – 3 PM), and rest in air-conditioned spaces.';
@@ -402,19 +411,18 @@ export const SafeTravel: React.FC = () => {
               advice = 'Wet terrain alert. Take slow, deliberate steps on wet surfaces to protect center-of-gravity balance and prevent slip injuries.';
             }
 
-            // Local country emergency lines & medical facility
             const isInd = detectedCountryCode === 'IN' || /india/i.test(detectedCountry);
             const isUS = detectedCountryCode === 'US' || /united states|usa/i.test(detectedCountry);
             const isUK = detectedCountryCode === 'GB' || /united kingdom|uk|britain/i.test(detectedCountry);
             const emergencyLine = isInd ? '108 or 112' : isUS ? '911' : isUK ? '999 or 112' : '112';
 
-            const finalCity = detectedCity || 'Your Location';
-            const finalRegion = detectedRegion || detectedCountry || 'Live GPS';
+            const finalCity = detectedCity || cityQuery;
+            const finalRegion = detectedRegion || detectedCountry || 'Destination';
 
             const payload: LiveDeviceWeather = {
               city: finalCity,
               region: finalRegion,
-              country: detectedCountry || 'Live Location',
+              country: detectedCountry || 'Destination',
               countryCode: detectedCountryCode,
               temp: `${tempC}°C (${tempF}°F)`,
               condition,
@@ -432,23 +440,16 @@ export const SafeTravel: React.FC = () => {
             } catch {
               // ignore
             }
-            if (forceRefresh) {
-              showToast(`Updated weather for ${finalCity}`);
-            }
+            showToast(`Updated weather for ${finalCity}`);
           }
         }
       }
     } catch (err) {
-      console.warn('Live location weather resolution error:', err);
+      console.warn('City weather lookup error:', err);
     } finally {
       setIsLocating(false);
     }
   };
-
-  // Automatically trigger live device location fetching on mount if destination is blank
-  useEffect(() => {
-    fetchLiveLocation(false);
-  }, []);
 
   const partnerName = state.partner?.name || 'Partner';
 
@@ -595,53 +596,63 @@ export const SafeTravel: React.FC = () => {
   // Add Item to Checklist
   const handleAddTodo = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTodoText.trim()) return;
-    triggerHaptic('light');
-    const newItem: ChecklistItem = {
-      id: 'custom_' + Date.now(),
-      text: newTodoText.trim(),
-      category: 'packing',
-      checked: false,
-      isCustom: true,
-      assignedTo: 'me',
-    };
-    setChecklist(prev => [...prev, newItem]);
-    setNewTodoText('');
-    showToast('Task added to checklist');
+    requirePro(() => {
+      if (!newTodoText.trim()) return;
+      triggerHaptic('light');
+      const newItem: ChecklistItem = {
+        id: 'custom_' + Date.now(),
+        text: newTodoText.trim(),
+        category: 'packing',
+        checked: false,
+        isCustom: true,
+        assignedTo: 'me',
+      };
+      setChecklist(prev => [...prev, newItem]);
+      setNewTodoText('');
+      showToast('Task added to checklist');
+    });
   };
 
   // Toggle checklist check state
   const toggleCheck = (id: string) => {
-    triggerHaptic('light');
-    setChecklist(prev => prev.map(item => item.id === id ? { ...item, checked: !item.checked } : item));
+    requirePro(() => {
+      triggerHaptic('light');
+      setChecklist(prev => prev.map(item => item.id === id ? { ...item, checked: !item.checked } : item));
+    });
   };
 
   // Toggle partner assignment for any task
   const togglePartnerAssign = (id: string) => {
-    triggerHaptic('medium');
-    setChecklist(prev => prev.map(item => {
-      if (item.id === id) {
-        const next = item.assignedTo === 'partner' ? 'me' : 'partner';
-        return { ...item, assignedTo: next };
-      }
-      return item;
-    }));
+    requirePro(() => {
+      triggerHaptic('medium');
+      setChecklist(prev => prev.map(item => {
+        if (item.id === id) {
+          const next = item.assignedTo === 'partner' ? 'me' : 'partner';
+          return { ...item, assignedTo: next };
+        }
+        return item;
+      }));
+    });
   };
 
   // Delete checklist item (works for both standard and custom tasks)
   const handleDelete = (id: string) => {
-    triggerHaptic('warning');
-    setChecklist(prev => prev.filter(item => item.id !== id));
-    showToast('Task deleted');
+    requirePro(() => {
+      triggerHaptic('warning');
+      setChecklist(prev => prev.filter(item => item.id !== id));
+      showToast('Task deleted');
+    });
   };
 
   // Reset checklist to defaults
   const resetChecklist = () => {
-    triggerHaptic('warning');
-    if (window.confirm("Reset checklist to recommended defaults for your current trip configuration?")) {
-      setChecklist(initialChecklist);
-      showToast('Checklist reset to defaults');
-    }
+    requirePro(() => {
+      triggerHaptic('warning');
+      if (window.confirm("Reset checklist to recommended defaults for your current trip configuration?")) {
+        setChecklist(initialChecklist);
+        showToast('Checklist reset to defaults');
+      }
+    });
   };
 
   // Helper to format city names nicely (e.g. "new york" -> "New York", "delhi" -> "Delhi")
@@ -1005,6 +1016,7 @@ export const SafeTravel: React.FC = () => {
 
   // Share Travel Brief with Partner (Weather, Doctors, Emergency Contacts)
   const shareTravelBrief = () => {
+    requirePro(() => {
     triggerHaptic('medium');
     const destName = destinationCare ? `${destinationCare.city} (${destinationCare.region})` : (destinationInfo || 'Our Babymoon');
     const weatherLine = destinationCare 
@@ -1041,10 +1053,12 @@ export const SafeTravel: React.FC = () => {
       navigator.clipboard.writeText(text);
       showToast('Copied travel brief to clipboard!');
     }
+    });
   };
 
   // Share Checklist with Partner
   const shareChecklist = () => {
+    requirePro(() => {
     triggerHaptic('medium');
     const meItems = checklist.filter(i => i.assignedTo !== 'partner');
     const partnerItems = checklist.filter(i => i.assignedTo === 'partner');
@@ -1073,6 +1087,7 @@ export const SafeTravel: React.FC = () => {
       navigator.clipboard.writeText(text);
       showToast(`Copied checklist for ${partnerName}!`);
     }
+    });
   };
 
   const copyPhraseToClipboard = (phrase: string) => {
@@ -1090,7 +1105,7 @@ export const SafeTravel: React.FC = () => {
   };
 
   return (
-    <Paywall featureName="SafeTravel">
+    <>
     <div className="space-y-4 pb-8">
       {/* Toast Notification */}
       {toastMessage && (
@@ -1186,8 +1201,10 @@ export const SafeTravel: React.FC = () => {
                     key={item.id}
                     type="button"
                     onClick={() => {
-                      triggerHaptic('light');
-                      setGestationalStage(item.id as GestationalStage);
+                      requirePro(() => {
+                        triggerHaptic('light');
+                        setGestationalStage(item.id as GestationalStage);
+                      });
                     }}
                     className={`py-1.5 px-1 rounded-lg transition-all border-none cursor-pointer flex flex-col items-center justify-center text-center ${
                       gestationalStage === item.id
@@ -1224,8 +1241,10 @@ export const SafeTravel: React.FC = () => {
                       key={item.id}
                       type="button"
                       onClick={() => {
-                        triggerHaptic('light');
-                        setTravelMethod(item.id as TravelMethod);
+                        requirePro(() => {
+                          triggerHaptic('light');
+                          setTravelMethod(item.id as TravelMethod);
+                        });
                       }}
                       className={`py-2 px-1 rounded-lg transition-all border-none cursor-pointer flex items-center justify-center gap-1.5 ${
                         isSelected
@@ -1257,15 +1276,28 @@ export const SafeTravel: React.FC = () => {
                 <input
                   type="text"
                   value={destinationInfo}
-                  onChange={(e) => setDestinationInfo(e.target.value)}
-                  placeholder="Enter destination city (e.g. Rome, Tokyo)..."
+                  readOnly={!isPro}
+                  onClick={() => {
+                    if (!isPro) requirePro(() => {});
+                  }}
+                  onFocus={(e) => {
+                    if (!isPro) {
+                      e.currentTarget.blur();
+                      requirePro(() => {});
+                    }
+                  }}
+                  onChange={(e) => {
+                    if (!isPro) return;
+                    setDestinationInfo(e.target.value);
+                  }}
+                  placeholder={isPro ? "Enter destination city (e.g. Rome, Tokyo)..." : "Upgrade to Pro to customize destination..."}
                   className="w-full pl-9 pr-14 py-2.5 text-[13px] rounded-xl border border-border/80 dark:border-border/20 bg-white dark:bg-charcoal/15 text-charcoal dark:text-white placeholder:text-charcoal/40 dark:placeholder:text-white/40 focus:outline-none focus:border-sage font-medium"
                 />
                 <div className="absolute right-2.5 flex items-center gap-1">
                   {destinationInfo ? (
                     <button
                       type="button"
-                      onClick={() => setDestinationInfo('')}
+                      onClick={() => requirePro(() => setDestinationInfo(''))}
                       className="text-charcoal/40 dark:text-white/40 hover:text-charcoal text-[11px] bg-transparent border-none cursor-pointer px-1 py-0.5"
                     >
                       Clear
@@ -1273,10 +1305,10 @@ export const SafeTravel: React.FC = () => {
                   ) : (
                     <button
                       type="button"
-                      onClick={() => fetchLiveLocation(true)}
+                      onClick={() => requirePro(() => fetchCityWeather())}
                       disabled={isLocating}
                       className="text-sage hover:text-sage-dark dark:text-sage text-[11px] bg-transparent border-none cursor-pointer flex items-center gap-1 p-1 rounded-lg hover:bg-sage/10 transition-colors"
-                      title="Refresh live device location & weather"
+                      title="Look up live weather for destination city"
                     >
                       <Navigation className={`w-3.5 h-3.5 ${isLocating ? 'animate-spin' : ''}`} />
                     </button>
@@ -1308,8 +1340,10 @@ export const SafeTravel: React.FC = () => {
                         key={env.id}
                         type="button"
                         onClick={() => {
-                          triggerHaptic('light');
-                          setEnvironmentRisk(prev => prev === env.id ? 'standard' : (env.id as EnvironmentRisk));
+                          requirePro(() => {
+                            triggerHaptic('light');
+                            setEnvironmentRisk(prev => prev === env.id ? 'standard' : (env.id as EnvironmentRisk));
+                          });
                         }}
                         className={`py-2 px-2 rounded-xl text-center transition-all border cursor-pointer flex items-center justify-center gap-1.5 ${
                           isSelected
@@ -1758,8 +1792,21 @@ export const SafeTravel: React.FC = () => {
             <input
               type="text"
               value={newTodoText}
-              onChange={(e) => setNewTodoText(e.target.value)}
-              placeholder="Add a travel packing item or task..."
+              readOnly={!isPro}
+              onClick={() => {
+                if (!isPro) requirePro(() => {});
+              }}
+              onFocus={(e) => {
+                if (!isPro) {
+                  e.currentTarget.blur();
+                  requirePro(() => {});
+                }
+              }}
+              onChange={(e) => {
+                if (!isPro) return;
+                setNewTodoText(e.target.value);
+              }}
+              placeholder={isPro ? "Add a travel packing item or task..." : "Upgrade to Pro to add travel items..."}
               className="flex-1 px-3.5 py-2 text-[13px] rounded-xl border border-border/80 dark:border-border/20 bg-white dark:bg-charcoal/20 text-charcoal dark:text-white placeholder:text-charcoal/40 dark:placeholder:text-white/40 focus:outline-none focus:border-sage font-medium"
             />
             <button
@@ -1772,6 +1819,11 @@ export const SafeTravel: React.FC = () => {
         </div>
       )}
     </div>
-    </Paywall>
+    <ProUpgradeModal
+      isOpen={showUpgradeModal}
+      onClose={() => setShowUpgradeModal(false)}
+      featureTitle="Safe Travel Guide"
+    />
+    </>
   );
 };

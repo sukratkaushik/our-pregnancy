@@ -31,7 +31,8 @@ import {
   Linkedin,
   Baby,
   ClipboardList,
-  FileText
+  FileText,
+  Smartphone
 } from 'lucide-react';
 import { FloatingChatbot } from '../components/FloatingChatbot';
 import { PublicHeader } from '../components/PublicHeader';
@@ -39,7 +40,10 @@ import { isNativeApp, getPlatform, isApplePlatform } from '../utils/nativeBridge
 import { getProPricing } from '../utils/proPricing';
 import { AppleIcon } from '../components/common/AppleIcon';
 import { ApplePaywallModal } from '../components/ApplePaywallModal';
-import { CrossPlatformUpgradeModal } from '../components/CrossPlatformUpgradeModal';
+
+const CrossPlatformUpgradeModal = !__NATIVE_MOBILE__
+  ? React.lazy(() => import('../components/CrossPlatformUpgradeModal').then(m => ({ default: m.CrossPlatformUpgradeModal })))
+  : (() => null);
 
 export const LandingPage: React.FC = () => {
   const isNative = isNativeApp();
@@ -52,6 +56,7 @@ export const LandingPage: React.FC = () => {
   const [showCrossPlatformModal, setShowCrossPlatformModal] = useState(false);
   const [premiumMonths, setPremiumMonths] = useState(1);
   const premiumPricing = getProPricing(premiumMonths);
+  const [activeShowcaseTab, setActiveShowcaseTab] = useState<'food' | 'reassurance' | 'partner' | 'timeline'>('food');
 
   React.useEffect(() => {
     const handleScroll = () => {
@@ -94,7 +99,7 @@ export const LandingPage: React.FC = () => {
 
   const handleStart = async () => {
     try {
-      if (isLoggedInAndSetup) {
+      if (isLoggedInAndSetup || (isNativeApp() && state.isSetup)) {
         navigate('/dashboard');
         return;
       }
@@ -139,6 +144,21 @@ export const LandingPage: React.FC = () => {
     } catch (error: any) {
       const msg = String(error?.message || '').toLowerCase();
       const code = String(error?.code || '');
+      console.warn("Google sign-in bypassed or failed on this device:", code, msg);
+
+      // If running natively (e.g. Android emulator without Google Play account), seamlessly offer offline entry
+      if (isNativeApp()) {
+        const proceedOffline = confirm("Google sign-in is not available on this emulator/device. Would you like to open the Dashboard in offline mode?");
+        if (proceedOffline) {
+          if (state.isSetup) {
+            navigate('/dashboard');
+          } else {
+            navigate('/setup');
+          }
+          return;
+        }
+      }
+
       if (error?.code !== 'auth/popup-closed-by-user' && !msg.includes('cancel') && !msg.includes('12501') && code !== '12501' && code !== '16') {
         console.error("Login failed", error);
 
@@ -377,102 +397,212 @@ export const LandingPage: React.FC = () => {
             <strong className="text-charcoal font-semibold"> Core features free. AI-powered tools included.</strong>
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto flex-wrap">
-            {getPlatform() === 'ios' && !user ? (
-              <>
-                <button
-                  type="button"
-                  onClick={handleAppleSignIn}
-                  disabled={isLoggingIn}
-                  className="group relative inline-flex items-center justify-center gap-2 bg-black text-white rounded-full font-semibold px-7 py-4 text-[16px] transition-all hover:bg-neutral-800 hover:-translate-y-0.5 w-full sm:w-auto disabled:opacity-70 cursor-pointer shadow-md"
-                >
-                  {isLoggingIn ? <Loader2 className="w-5 h-5 animate-spin" /> : <AppleIcon className="w-5 h-5 text-white" />}
-                  <span>Continue with Apple</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleGoogleSignIn}
-                  disabled={isLoggingIn}
-                  className="group relative inline-flex items-center justify-center gap-2 bg-white border border-border text-charcoal rounded-full font-semibold px-7 py-4 text-[16px] transition-all hover:bg-cream hover:-translate-y-0.5 w-full sm:w-auto disabled:opacity-70 cursor-pointer shadow-sm"
-                >
-                  <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="w-4 h-4" />
-                  <span>Continue with Google</span>
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={handleStart}
-                  disabled={isLoggingIn}
-                  className="group relative inline-flex items-center justify-center gap-2.5 bg-sage text-white rounded-full font-semibold px-8 py-4 text-[17px] transition-all hover:bg-sage-dark hover:-translate-y-0.5 hover:shadow-[0_8px_20px_-6px_rgba(122,158,135,0.4)] w-full sm:w-auto disabled:opacity-70 cursor-pointer"
-                >
-                  {isLoggingIn ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
-                  {!isLoggedInAndSetup && !isLoggedInNeedsSetup && !isLoggingIn && (
-                    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="w-5 h-5 bg-white rounded-full p-0.5" />
-                  )}
-                  {isLoggingIn
-                    ? "Connecting..."
-                    : isLoggedInAndSetup 
-                    ? "Go to Dashboard" 
-                    : isLoggedInNeedsSetup 
-                    ? "✦ Complete Your Pregnancy Setup" 
-                    : "Start Tracking with Google"}
-                  {!isLoggingIn && <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />}
-                </button>
-
-                {!user && isApple && (
+          {/* Action CTAs: Pixel-perfect aligned button row + clean sub-row */}
+          <div className="flex flex-col items-start gap-3.5 w-full">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 w-full sm:w-auto">
+              {getPlatform() === 'ios' && !user ? (
+                <>
                   <button
                     type="button"
                     onClick={handleAppleSignIn}
                     disabled={isLoggingIn}
-                    className="group relative inline-flex items-center justify-center gap-2 bg-black text-white rounded-full font-semibold px-7 py-4 text-[16px] transition-all hover:bg-neutral-800 hover:-translate-y-0.5 w-full sm:w-auto disabled:opacity-70 cursor-pointer shadow-sm"
+                    className="group relative inline-flex items-center justify-center gap-2.5 h-[52px] px-7 bg-[#1C1C1E] hover:bg-black text-white rounded-full font-semibold text-[15.5px] transition-all hover:-translate-y-0.5 shadow-md hover:shadow-[0_8px_20px_-6px_rgba(0,0,0,0.35)] w-full sm:w-auto disabled:opacity-70 cursor-pointer shrink-0"
                   >
                     {isLoggingIn ? <Loader2 className="w-5 h-5 animate-spin" /> : <AppleIcon className="w-5 h-5 text-white" />}
                     <span>Continue with Apple</span>
                   </button>
-                )}
-              </>
-            )}
-            {isLoggedInNeedsSetup && (
-              <div className="text-[13.5px] text-sage-dark font-medium px-2 py-1 flex items-center gap-1.5">
-                <span>🌸 Signed in as <strong>{user?.displayName || user?.email}</strong>. Ready to set up your plan.</span>
-              </div>
-            )}
-            <a href="#how-it-works" className="font-medium text-medium px-4 py-4 hover:text-charcoal transition-colors whitespace-nowrap">
-              See how it works ↓
-            </a>
+                  <button
+                    type="button"
+                    onClick={handleGoogleSignIn}
+                    disabled={isLoggingIn}
+                    className="group relative inline-flex items-center justify-center gap-2.5 h-[52px] px-7 bg-white border border-border/90 text-charcoal rounded-full font-semibold text-[15.5px] transition-all hover:bg-cream hover:-translate-y-0.5 shadow-sm w-full sm:w-auto disabled:opacity-70 cursor-pointer shrink-0"
+                  >
+                    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="w-4 h-4" />
+                    <span>Continue with Google</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleStart}
+                    disabled={isLoggingIn}
+                    className="group relative inline-flex items-center justify-center gap-2.5 h-[52px] px-7 bg-sage hover:bg-sage-dark text-white rounded-full font-semibold text-[15.5px] transition-all hover:-translate-y-0.5 shadow-md hover:shadow-[0_8px_20px_-6px_rgba(122,158,135,0.45)] w-full sm:w-auto disabled:opacity-70 cursor-pointer shrink-0"
+                  >
+                    {isLoggingIn ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
+                    {!isLoggedInAndSetup && !isLoggedInNeedsSetup && !isLoggingIn && (
+                      <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="w-4 h-4 bg-white rounded-full p-0.5" />
+                    )}
+                    <span>
+                      {isLoggingIn
+                        ? "Connecting..."
+                        : (isLoggedInAndSetup || (isNativeApp() && state.isSetup))
+                        ? "Go to Dashboard" 
+                        : isLoggedInNeedsSetup 
+                        ? "Complete Your Pregnancy Setup" 
+                        : "Start Tracking with Google"}
+                    </span>
+                    {!isLoggingIn && <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />}
+                  </button>
+
+                  {!user && isApple && (
+                    <button
+                      type="button"
+                      onClick={handleAppleSignIn}
+                      disabled={isLoggingIn}
+                      className="group relative inline-flex items-center justify-center gap-2.5 h-[52px] px-7 bg-[#1C1C1E] hover:bg-black text-white rounded-full font-semibold text-[15.5px] transition-all hover:-translate-y-0.5 shadow-md hover:shadow-[0_8px_20px_-6px_rgba(0,0,0,0.35)] w-full sm:w-auto disabled:opacity-70 cursor-pointer shrink-0"
+                    >
+                      {isLoggingIn ? <Loader2 className="w-5 h-5 animate-spin" /> : <AppleIcon className="w-5 h-5 text-white" />}
+                      <span>Continue with Apple</span>
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* Clean Sub-Row: Guest Access & See How it Works */}
+            <div className="flex flex-wrap items-center gap-4 pt-1">
+              {isLoggedInNeedsSetup && (
+                <div className="text-[13.5px] text-sage-dark font-medium flex items-center gap-1.5">
+                  <span>🌸 Signed in as <strong>{user?.displayName || user?.email}</strong>. Ready to set up your plan.</span>
+                </div>
+              )}
+
+              {isNativeApp() && !user && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (state.isSetup) {
+                      navigate('/dashboard');
+                    } else {
+                      navigate('/setup');
+                    }
+                  }}
+                  className="text-[14px] text-sage-dark font-medium underline hover:text-charcoal transition-colors cursor-pointer"
+                >
+                  {state.isSetup ? "Open Dashboard (Offline) →" : "Continue without Google account →"}
+                </button>
+              )}
+
+              <a 
+                href="#how-it-works" 
+                className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-charcoal/70 hover:text-sage-dark transition-colors py-1 cursor-pointer group"
+              >
+                <span>See how it works</span>
+                <span className="text-sage group-hover:translate-y-0.5 transition-transform font-bold">↓</span>
+              </a>
+            </div>
           </div>
         </div>
 
-        {/* Right Side: Visual/Animation (The Our Pregnancy/Womb Concept) */}
-        <div className="flex-1 relative w-full max-w-[500px] aspect-square flex items-center justify-center -z-10 mt-10 md:mt-0">
-          {/* Ambient Glow */}
-          <div className="absolute inset-0 bg-sage-pale/80 rounded-full filter blur-[100px] animate-pulse" style={{ animationDuration: '4s' }} />
+        {/* Right Side: Rotating Logo + Orbital Rings + Interactive Feature Satellites */}
+        <div className="flex-1 relative w-full max-w-[520px] aspect-square flex items-center justify-center mt-10 md:mt-0 select-none">
+          {/* Ambient Diffuse Glow */}
+          <div className="absolute inset-0 bg-sage-pale/70 dark:bg-sage/10 rounded-full filter blur-[90px] pointer-events-none" />
 
-          {/* Outer Protective Rings (The Womb/Growth) */}
-          <div className="absolute w-[320px] h-[320px] md:w-[450px] md:h-[450px] border-[2px] border-sage/30 rounded-full animate-[spin_25s_linear_infinite]" style={{ borderRadius: '60% 40% 30% 70% / 60% 30% 70% 40%' }} />
+          {/* Outer Protective Orbital Ring (The Womb / Maternal Care) */}
+          <div
+            className="absolute w-[340px] h-[340px] md:w-[460px] md:h-[460px] border-2 border-sage/35 dark:border-sage/20 rounded-full animate-[spin_28s_linear_infinite]"
+            style={{ borderRadius: '62% 38% 40% 60% / 58% 42% 58% 42%' }}
+          >
+            {/* Glowing baby telemetry satellite */}
+            <div className="absolute top-[-6px] left-1/2 w-4 h-4 bg-blush rounded-full -translate-x-1/2 shadow-[0_0_15px_rgba(242,166,166,0.9)] border-2 border-white" />
+          </div>
 
           {/* Middle Ring (Mama's embrace) */}
-          <div className="absolute w-[300px] h-[300px] md:w-[420px] md:h-[420px] border-[3px] border-blush/40 rounded-full animate-[spin_20s_linear_infinite_reverse]" style={{ borderRadius: '40% 60% 70% 30% / 40% 50% 60% 50%' }} />
+          <div
+            className="absolute w-[300px] h-[300px] md:w-[400px] md:h-[400px] border-[2.5px] border-blush/40 dark:border-blush/25 rounded-full animate-[spin_22s_linear_infinite_reverse]"
+            style={{ borderRadius: '42% 58% 68% 32% / 44% 56% 44% 56%' }}
+          />
 
-          {/* Inner Orbit (Baby growing) */}
-          <div className="absolute w-[280px] h-[280px] md:w-[380px] md:h-[380px] border-[4px] border-gold/30 rounded-full animate-[spin_15s_linear_infinite]" style={{ borderRadius: '50% 50% 30% 70% / 70% 30% 70% 30%' }}>
-            {/* Small glowing orb representing the baby moving within */}
-            <div className="absolute top-[-2px] left-1/2 w-4 h-4 md:w-6 md:h-6 bg-gradient-to-r from-blush to-blush-light rounded-full -translate-x-1/2 shadow-[0_0_20px_rgba(242,166,166,0.9)] animate-pulse border-2 border-white/50 z-20" style={{ animationDuration: '2s' }}></div>
+          {/* Inner Orbit (Fetal rhythm) */}
+          <div
+            className="absolute w-[260px] h-[260px] md:w-[340px] md:h-[340px] border-2 border-gold/35 dark:border-gold/20 rounded-full animate-[spin_16s_linear_infinite]"
+            style={{ borderRadius: '54% 46% 36% 64% / 64% 36% 64% 36%' }}
+          />
+
+          {/* Center Rotating Core: Finalized Protected Logo */}
+          <div className="relative w-44 h-44 md:w-56 md:h-56 bg-white/85 dark:bg-[#1B2936]/85 backdrop-blur-md rounded-full shadow-[0_12px_45px_rgba(107,146,120,0.18)] flex items-center justify-center border border-white/70 dark:border-white/10 z-10 transition-transform duration-500 hover:scale-105">
+            <img
+              src="/logo.png"
+              alt="Our Pregnancy Logo"
+              className="w-32 h-32 md:w-40 md:h-40 object-contain drop-shadow-md select-none pointer-events-none"
+            />
           </div>
 
-          {/* Inner Core (The Mama/Baby Connection) */}
-          <div className="relative w-44 h-44 md:w-64 md:h-64 bg-white/60 backdrop-blur-sm rounded-full shadow-[0_0_50px_rgba(242,166,166,0.2)] flex items-center justify-center animate-[pulse_3s_ease-in-out_infinite] border border-white/60">
-            <img src="/logo.png" alt="Our Pregnancy Logo" className="w-36 h-36 md:w-52 md:h-52 object-contain animate-[pulse_2s_ease-in-out_infinite] drop-shadow-md" style={{ animationDuration: '1.5s' }} />
+          {/* Floating Interactive Feature Satellites (100% Vector-Sharp 4K Badges) */}
+          {/* Satellite 1: AI Food Scanner Preview (Top Left) */}
+          <div className="absolute -top-2 left-0 md:top-2 md:-left-4 z-20 animate-in fade-in slide-in-from-top-3 duration-700">
+            <a
+              href="#interactive-showcase"
+              onClick={() => setActiveShowcaseTab('food')}
+              className="flex items-center gap-2.5 p-2.5 pr-3.5 bg-white/95 dark:bg-[#1B2936]/95 backdrop-blur-md rounded-2xl border border-border/80 dark:border-border/30 shadow-lg hover:scale-105 transition-all duration-200 group cursor-pointer"
+            >
+              <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+                <Camera className="w-4 h-4" />
+              </div>
+              <div className="text-left">
+                <span className="text-[9.5px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3 text-emerald-500" /> Food Safety
+                </span>
+                <div className="text-[12px] font-bold text-charcoal dark:text-cream leading-tight">Verified Safe ✓</div>
+              </div>
+            </a>
           </div>
 
-          {/* Floating Accents */}
-          <div className="absolute top-[20%] right-[10%] text-gold animate-bounce" style={{ animationDuration: '3s' }}>
-            <Bot size={28} className="opacity-70" />
+          {/* Satellite 2: Week 12 Telemetry & Fetal Heartbeat (Top Right) */}
+          <div className="absolute top-2 -right-2 md:top-8 md:-right-6 z-20 animate-in fade-in slide-in-from-right-3 duration-700">
+            <a
+              href="#interactive-showcase"
+              onClick={() => setActiveShowcaseTab('timeline')}
+              className="flex items-center gap-2.5 p-2.5 px-3.5 bg-white/95 dark:bg-[#1B2936]/95 backdrop-blur-md rounded-2xl border border-border/80 dark:border-border/30 shadow-lg hover:scale-105 transition-all duration-200 cursor-pointer text-left"
+            >
+              <div className="w-9 h-9 rounded-xl bg-blush/20 flex items-center justify-center text-rose-600 dark:text-rose-400 shrink-0">
+                <Heart className="w-4 h-4 fill-rose-500/30 text-rose-500 animate-pulse" />
+              </div>
+              <div>
+                <span className="text-[9.5px] font-bold uppercase tracking-wider text-charcoal/50 dark:text-stone-300">Week 12 Telemetry</span>
+                <div className="text-[12.5px] font-bold text-charcoal dark:text-cream leading-tight">154 bpm Heartbeat</div>
+              </div>
+            </a>
           </div>
-          <div className="absolute bottom-[20%] left-[10%] text-blush animate-bounce" style={{ animationDuration: '4s' }}>
-            <Activity size={32} className="opacity-70" />
+
+          {/* Satellite 3: Nighttime AI Reassurance (Bottom Left) */}
+          <div className="absolute bottom-4 -left-2 md:bottom-6 md:-left-6 z-20 animate-in fade-in slide-in-from-left-3 duration-700">
+            <a
+              href="#interactive-showcase"
+              onClick={() => setActiveShowcaseTab('reassurance')}
+              className="flex items-center gap-2.5 p-2.5 pr-3.5 bg-white/95 dark:bg-[#1B2936]/95 backdrop-blur-md rounded-2xl border border-border/80 dark:border-border/30 shadow-lg hover:scale-105 transition-all duration-200 cursor-pointer text-left"
+            >
+              <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+                <Sparkles className="w-4 h-4 text-amber-500" />
+              </div>
+              <div>
+                <span className="text-[9.5px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1">
+                  <Sparkles className="w-3 h-3 text-amber-500" /> 24/7 Doula AI
+                </span>
+                <div className="text-[12px] font-bold text-charcoal dark:text-cream leading-tight">Instant Reassurance</div>
+              </div>
+            </a>
+          </div>
+
+          {/* Satellite 4: Partner Sync & Kick Counter (Bottom Right) */}
+          <div className="absolute -bottom-3 right-0 md:bottom-2 md:-right-4 z-20 animate-in fade-in slide-in-from-bottom-3 duration-700">
+            <a
+              href="#interactive-showcase"
+              onClick={() => setActiveShowcaseTab('partner')}
+              className="flex items-center gap-2.5 p-2.5 pr-3.5 bg-white/95 dark:bg-[#1B2936]/95 backdrop-blur-md rounded-2xl border border-border/80 dark:border-border/30 shadow-lg hover:scale-105 transition-all duration-200 cursor-pointer text-left"
+            >
+              <div className="w-9 h-9 rounded-xl bg-sage-pale/90 dark:bg-sage/20 border border-sage/30 flex items-center justify-center text-sage-dark dark:text-sage shrink-0">
+                <Baby className="w-4 h-4 text-sage" />
+              </div>
+              <div>
+                <span className="text-[9.5px] font-bold uppercase tracking-wider text-sage-dark dark:text-sage flex items-center gap-1">
+                  <Baby className="w-3 h-3 text-sage" /> Partner Sync
+                </span>
+                <div className="text-[12px] font-bold text-charcoal dark:text-cream leading-tight">Shared Journey Live</div>
+              </div>
+            </a>
           </div>
         </div>
       </section>
@@ -600,12 +730,328 @@ export const LandingPage: React.FC = () => {
                   <span>Explore Premium Plans</span>
                   <ArrowRight size={15} />
                 </a>
-                <div className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-sage-pale/60 text-sage-dark text-[11.5px] font-bold border border-sage/25 text-center">
-                  <span>Use code <span className="font-extrabold text-charcoal bg-white/70 px-1.5 py-0.5 rounded">OPIN30</span> for 30 days free</span>
-                </div>
+                {!__NATIVE_MOBILE__ && (
+                  <div className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-sage-pale/60 text-sage-dark text-[11.5px] font-bold border border-sage/25 text-center">
+                    <span>Use code <span className="font-extrabold text-charcoal bg-white/70 px-1.5 py-0.5 rounded">OPIN30</span> for 30 days free</span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Section Divider */}
+      <div className="max-w-[1200px] mx-auto px-6 flex items-center justify-center py-4">
+        <div className="h-[1px] flex-grow bg-gradient-to-r from-transparent via-border to-transparent" />
+        <span className="mx-4 px-3.5 py-1 rounded-full bg-sage-pale/80 dark:bg-sage/15 border border-sage/30 dark:border-sage/40 text-sage-dark dark:text-sage font-bold text-[11px] tracking-[2.5px] uppercase shadow-3xs select-none">
+          Interactive Studio
+        </span>
+        <div className="h-[1px] flex-grow bg-gradient-to-r from-transparent via-border to-transparent" />
+      </div>
+
+      {/* Interactive Visual Feature Showcase (Visual Images & Real Scenarios) */}
+      <section id="interactive-showcase" className="max-w-[1140px] mx-auto px-6 pt-6 pb-10">
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sage-pale text-[11px] font-bold text-sage-dark uppercase tracking-wider mb-3 border border-sage/25">
+            <Sparkles size={13} /> Visual Interactive Studio
+          </div>
+          <h2 className="font-serif text-3xl md:text-4xl text-charcoal dark:text-cream mb-3 leading-tight">
+            See <span className="notranslate">Our Pregnancy</span> in Action
+          </h2>
+          <p className="text-medium text-[15px] max-w-xl mx-auto">
+            Experience our AI meal nutrition guide, nighttime reassurance, and shared parental timeline with high-resolution visual previews.
+          </p>
+
+          {/* Interactive Navigation Pills */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5 mt-6">
+            {[
+              { id: 'food', label: 'AI Food Scanner', icon: Camera },
+              { id: 'reassurance', label: 'Nighttime AI Doula', icon: Sparkles },
+              { id: 'partner', label: 'Private Partner Sync', icon: Baby },
+              { id: 'timeline', label: 'Mobile Companion App', icon: Smartphone }
+            ].map(tab => {
+              const TabIcon = tab.icon;
+              const isSelected = activeShowcaseTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveShowcaseTab(tab.id as any)}
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-[13px] font-semibold transition-all cursor-pointer shadow-3xs
+                    ${isSelected
+                      ? 'bg-sage text-white shadow-md'
+                      : 'bg-white dark:bg-[#1B2936] text-charcoal/70 dark:text-cream/80 border border-border/80 hover:bg-sage-pale/40'}`}
+                >
+                  <TabIcon className="w-4 h-4" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Dynamic Interactive Visual Card: 100% Identical Box Size Across All 4 Tabs, Zero Black Backgrounds, Real Mobile Screenshots */}
+        <div className="bg-white dark:bg-[#1B2936] border border-border/80 dark:border-border/25 rounded-3xl p-6 md:p-8 shadow-xl overflow-hidden transition-all duration-300 min-h-[640px] flex flex-col justify-center">
+          {activeShowcaseTab === 'food' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center animate-in fade-in duration-300 w-full">
+              <div className="lg:col-span-5 space-y-4 text-left">
+                <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-sage-dark bg-sage-pale px-2.5 py-1 rounded-full border border-sage/25">
+                  AI Computer Vision
+                </span>
+                <h3 className="font-serif text-2xl md:text-3xl font-bold text-charcoal dark:text-cream leading-tight">
+                  Instant Ingredient &amp; Food Safety Verification
+                </h3>
+                <p className="text-[14px] text-charcoal/75 dark:text-cream/80 leading-relaxed">
+                  Snap any home dish, takeout, or street food. Our AI validates unpasteurized dairy, raw herbs, and unsafe spices tailored for Indian &amp; international pregnancy dietary guidelines.
+                </p>
+                <div className="pt-2 flex flex-col gap-2.5">
+                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-sage-pale/40 dark:bg-sage/10 border border-sage/20 text-[12.5px] font-medium text-charcoal dark:text-cream">
+                    <CheckCircle2 className="w-4 h-4 text-sage shrink-0" />
+                    <span><strong>Pasteurized Paneer &amp; Dal</strong> — Rich in maternal protein and safe across all trimesters.</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-sage-pale/40 dark:bg-sage/10 border border-sage/20 text-[12.5px] font-medium text-charcoal dark:text-cream">
+                    <ShieldCheck className="w-4 h-4 text-sage shrink-0" />
+                    <span><strong>Street Food &amp; Buffet Check</strong> — Flags unpasteurized dairy, raw sprouts, or excessive fenugreek.</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-sage-pale/40 dark:bg-sage/10 border border-sage/20 text-[12.5px] font-medium text-charcoal dark:text-cream">
+                    <Camera className="w-4 h-4 text-sage shrink-0" />
+                    <span><strong>100% On-Device AI</strong> — Instant camera scanning with FOGSI &amp; ACOG safety clearance scores.</span>
+                  </div>
+                </div>
+              </div>
+              <div className="lg:col-span-7 flex justify-center items-center py-4">
+                <div className="relative">
+                  {/* Subtle Background Glow */}
+                  <div className="absolute inset-0 bg-sage-pale/70 dark:bg-sage/15 rounded-full filter blur-3xl -z-10" />
+
+                  {/* Modern Smartphone Bezel Frame */}
+                  <div className="w-[280px] sm:w-[310px] bg-[#1E293B] rounded-[48px] p-3 shadow-2xl border-4 border-slate-700/80 relative">
+                    {/* Punch-hole / Dynamic Island Camera */}
+                    <div className="absolute top-4 left-1/2 -translate-x-1/2 w-20 h-4 bg-black rounded-full flex items-center justify-center gap-2 z-20">
+                      <div className="w-2.5 h-2.5 bg-[#1a2332] rounded-full" />
+                      <div className="w-2 h-2 bg-[#2d3b4f] rounded-full" />
+                    </div>
+
+                    {/* Real High-Resolution Screen Capture: In-App Food Scanner */}
+                    <div className="rounded-[38px] overflow-hidden bg-cream dark:bg-[#1B2936] aspect-[9/19.5] relative shadow-inner">
+                      <img
+                        src="/showcase/app_screen_food_scanner.png"
+                        alt="Our Pregnancy Mobile Food Scanner"
+                        className="w-full h-full object-cover object-top"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Floating Highlights around the Device */}
+                  <div className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-white/95 dark:bg-[#1B2936]/95 backdrop-blur-md border border-border/80 shadow-lg absolute -bottom-2 -left-6 z-20">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="text-[11px] font-bold text-charcoal dark:text-cream">🥗 Instant Food Analysis</span>
+                  </div>
+
+                  <div className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-white/95 dark:bg-[#1B2936]/95 backdrop-blur-md border border-border/80 shadow-lg absolute top-10 -right-6 z-20">
+                    <span className="text-[13px]">✓</span>
+                    <span className="text-[11px] font-bold text-charcoal dark:text-cream">100% Pregnancy Safe</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeShowcaseTab === 'reassurance' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center animate-in fade-in duration-300 w-full">
+              <div className="lg:col-span-5 space-y-4 text-left">
+                <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-500/15 px-2.5 py-1 rounded-full border border-amber-500/25">
+                  24/7 Maternal AI Intelligence
+                </span>
+                <h3 className="font-serif text-2xl md:text-3xl font-bold text-charcoal dark:text-cream leading-tight">
+                  Midnight Reassurance When Doctors Are Offline
+                </h3>
+                <p className="text-[14px] text-charcoal/75 dark:text-cream/80 leading-relaxed">
+                  Experiencing late-night pelvic pressure or unfamiliar flutter? Get medically grounded explanations trained on ACOG protocols without doom-scrolling search engines.
+                </p>
+                <div className="pt-2 flex flex-col gap-2.5">
+                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-sage-pale/40 dark:bg-sage/10 border border-sage/20 text-[12.5px] font-medium text-charcoal dark:text-cream">
+                    <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
+                    <span><strong>24/7 Clinical AI Doula</strong> — Answers midnight queries on kicks, cramps, and safe positions.</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-sage-pale/40 dark:bg-sage/10 border border-sage/20 text-[12.5px] font-medium text-charcoal dark:text-cream">
+                    <ShieldCheck className="w-4 h-4 text-sage shrink-0" />
+                    <span><strong>ACOG &amp; FOGSI Grounded</strong> — Medically verified clinical reassurance without panic or ads.</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-sage-pale/40 dark:bg-sage/10 border border-sage/20 text-[12.5px] font-medium text-charcoal dark:text-cream">
+                    <Lock className="w-4 h-4 text-sage shrink-0" />
+                    <span><strong>100% Private &amp; Confidential</strong> — Zero data sharing or advertising; safe maternal space.</span>
+                  </div>
+                </div>
+              </div>
+              <div className="lg:col-span-7 flex justify-center items-center py-4">
+                <div className="relative">
+                  {/* Subtle Background Glow */}
+                  <div className="absolute inset-0 bg-amber-500/10 rounded-full filter blur-3xl -z-10" />
+
+                  {/* Modern Smartphone Bezel Frame */}
+                  <div className="w-[280px] sm:w-[310px] bg-[#1E293B] rounded-[48px] p-3 shadow-2xl border-4 border-slate-700/80 relative">
+                    {/* Punch-hole / Dynamic Island Camera */}
+                    <div className="absolute top-4 left-1/2 -translate-x-1/2 w-20 h-4 bg-black rounded-full flex items-center justify-center gap-2 z-20">
+                      <div className="w-2.5 h-2.5 bg-[#1a2332] rounded-full" />
+                      <div className="w-2 h-2 bg-[#2d3b4f] rounded-full" />
+                    </div>
+
+                    {/* Real High-Resolution Screen Capture: Smart AI Assistant Chat */}
+                    <div className="rounded-[38px] overflow-hidden bg-cream dark:bg-[#1B2936] aspect-[9/19.5] relative shadow-inner">
+                      <img
+                        src="/showcase/app_screen_ai_doula.png"
+                        alt="Our Pregnancy Smart AI Assistant"
+                        className="w-full h-full object-cover object-top"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Floating Highlights around the Device */}
+                  <div className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-white/95 dark:bg-[#1B2936]/95 backdrop-blur-md border border-border/80 shadow-lg absolute -bottom-2 -left-6 z-20">
+                    <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                    <span className="text-[11px] font-bold text-charcoal dark:text-cream">🌸 24/7 Empathetic Doula</span>
+                  </div>
+
+                  <div className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-white/95 dark:bg-[#1B2936]/95 backdrop-blur-md border border-border/80 shadow-lg absolute top-10 -right-6 z-20">
+                    <span className="text-[13px]">🛡️</span>
+                    <span className="text-[11px] font-bold text-charcoal dark:text-cream">ACOG &amp; FOGSI Aligned</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeShowcaseTab === 'partner' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center animate-in fade-in duration-300 w-full">
+              <div className="lg:col-span-5 space-y-4 text-left">
+                <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-sage-dark bg-sage-pale px-2.5 py-1 rounded-full border border-sage/25">
+                  Private Cloud Sync
+                </span>
+                <h3 className="font-serif text-2xl md:text-3xl font-bold text-charcoal dark:text-cream leading-tight">
+                  Keep Your Partner Informed in Real Time
+                </h3>
+                <p className="text-[14px] text-charcoal/75 dark:text-cream/80 leading-relaxed">
+                  Both parents stay connected without nagging. When mama logs kicks, hospital bag items, or clinical reminders, the partner receives instant notification and proactive tips on how to assist.
+                </p>
+                <div className="pt-2 flex flex-col gap-2.5">
+                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-sage-pale/40 dark:bg-sage/10 border border-sage/20 text-[12.5px] font-medium text-charcoal dark:text-cream">
+                    <Activity className="w-4 h-4 text-sage shrink-0" />
+                    <span><strong>Real-Time Sync</strong> — Baby kicks, vitals, and labor timer updates sync instantly across phones.</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-sage-pale/40 dark:bg-sage/10 border border-sage/20 text-[12.5px] font-medium text-charcoal dark:text-cream">
+                    <Calendar className="w-4 h-4 text-sage shrink-0" />
+                    <span><strong>Clinical Care Roadmap</strong> — Hospital ultrasound dates, doctor visits, and lab checkups.</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-sage-pale/40 dark:bg-sage/10 border border-sage/20 text-[12.5px] font-medium text-charcoal dark:text-cream">
+                    <Baby className="w-4 h-4 text-sage shrink-0" />
+                    <span><strong>Joint Labor Preparation</strong> — Shared hospital bag packing and birth preferences.</span>
+                  </div>
+                </div>
+              </div>
+              <div className="lg:col-span-7 flex justify-center items-center py-4">
+                <div className="relative">
+                  {/* Subtle Background Glow */}
+                  <div className="absolute inset-0 bg-sage-pale/70 dark:bg-sage/15 rounded-full filter blur-3xl -z-10" />
+
+                  {/* Modern Smartphone Bezel Frame */}
+                  <div className="w-[280px] sm:w-[310px] bg-[#1E293B] rounded-[48px] p-3 shadow-2xl border-4 border-slate-700/80 relative">
+                    {/* Punch-hole / Dynamic Island Camera */}
+                    <div className="absolute top-4 left-1/2 -translate-x-1/2 w-20 h-4 bg-black rounded-full flex items-center justify-center gap-2 z-20">
+                      <div className="w-2.5 h-2.5 bg-[#1a2332] rounded-full" />
+                      <div className="w-2 h-2 bg-[#2d3b4f] rounded-full" />
+                    </div>
+
+                    {/* Real High-Resolution Screen Capture: Care Roadmap & Sync */}
+                    <div className="rounded-[38px] overflow-hidden bg-cream dark:bg-[#1B2936] aspect-[9/19.5] relative shadow-inner">
+                      <img
+                        src="/showcase/app_screen_care_roadmap.png"
+                        alt="Our Pregnancy Care Roadmap and Sync"
+                        className="w-full h-full object-cover object-top"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Floating Highlights around the Device */}
+                  <div className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-white/95 dark:bg-[#1B2936]/95 backdrop-blur-md border border-border/80 shadow-lg absolute -bottom-2 -left-6 z-20">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="text-[11px] font-bold text-charcoal dark:text-cream">⚡ Two Phones • Live Sync</span>
+                  </div>
+
+                  <div className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-white/95 dark:bg-[#1B2936]/95 backdrop-blur-md border border-border/80 shadow-lg absolute top-10 -right-6 z-20">
+                    <span className="text-[13px]">📋</span>
+                    <span className="text-[11px] font-bold text-charcoal dark:text-cream">Clinical Care Roadmap</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeShowcaseTab === 'timeline' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center animate-in fade-in duration-300 w-full">
+              <div className="lg:col-span-5 space-y-4 text-left">
+                <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-sage-dark bg-sage-pale px-2.5 py-1 rounded-full border border-sage/25">
+                  Mobile Companion App
+                </span>
+                <h3 className="font-serif text-2xl md:text-3xl font-bold text-charcoal dark:text-cream leading-tight">
+                  Your Entire Pregnancy Journey, Right in Your Hand
+                </h3>
+                <p className="text-[14px] text-charcoal/75 dark:text-cream/80 leading-relaxed">
+                  Designed for real maternal moments. Log baby kicks with a single gentle tap, verify food safety while dining out, and keep ultrasounds and symptoms private with biometric lock—even completely offline.
+                </p>
+                <div className="pt-2 flex flex-col gap-2.5">
+                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-sage-pale/40 dark:bg-sage/10 border border-sage/20 text-[12.5px] font-medium text-charcoal dark:text-cream">
+                    <WifiOff className="w-4 h-4 text-sage shrink-0" />
+                    <span><strong>100% Offline Ready</strong> — Never loses your data, even in clinic waiting rooms or flight mode.</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-sage-pale/40 dark:bg-sage/10 border border-sage/20 text-[12.5px] font-medium text-charcoal dark:text-cream">
+                    <ShieldCheck className="w-4 h-4 text-sage shrink-0" />
+                    <span><strong>Biometric Privacy</strong> — Ultra-private Face ID &amp; Fingerprint lock for sensitive medical records.</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-sage-pale/40 dark:bg-sage/10 border border-sage/20 text-[12.5px] font-medium text-charcoal dark:text-cream">
+                    <Activity className="w-4 h-4 text-sage shrink-0" />
+                    <span><strong>1-Tap Kick &amp; Contraction Timer</strong> — Fast haptic feedback so you can log without looking away.</span>
+                  </div>
+                </div>
+              </div>
+              <div className="lg:col-span-7 flex justify-center items-center py-4">
+                <div className="relative">
+                  {/* Subtle Background Glow */}
+                  <div className="absolute inset-0 bg-sage-pale/70 dark:bg-sage/15 rounded-full filter blur-3xl -z-10" />
+
+                  {/* Modern Smartphone Bezel Frame */}
+                  <div className="w-[280px] sm:w-[310px] bg-[#1E293B] rounded-[48px] p-3 shadow-2xl border-4 border-slate-700/80 relative">
+                    {/* Punch-hole / Dynamic Island Camera */}
+                    <div className="absolute top-4 left-1/2 -translate-x-1/2 w-20 h-4 bg-black rounded-full flex items-center justify-center gap-2 z-20">
+                      <div className="w-2.5 h-2.5 bg-[#1a2332] rounded-full" />
+                      <div className="w-2 h-2 bg-[#2d3b4f] rounded-full" />
+                    </div>
+
+                    {/* Real High-Resolution Screen Capture: Today Maternal Dashboard */}
+                    <div className="rounded-[38px] overflow-hidden bg-cream dark:bg-[#1B2936] aspect-[9/19.5] relative shadow-inner">
+                      <img
+                        src="/showcase/app_screen_today_dashboard.png"
+                        alt="Our Pregnancy Mobile App Dashboard"
+                        className="w-full h-full object-cover object-top"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Floating Highlights around the Device */}
+                  <div className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-white/95 dark:bg-[#1B2936]/95 backdrop-blur-md border border-border/80 shadow-lg absolute -bottom-2 -left-6 z-20">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="text-[11px] font-bold text-charcoal dark:text-cream">⚡ Works 100% Offline</span>
+                  </div>
+
+                  <div className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-white/95 dark:bg-[#1B2936]/95 backdrop-blur-md border border-border/80 shadow-lg absolute top-10 -right-6 z-20">
+                    <span className="text-[13px]">👣</span>
+                    <span className="text-[11px] font-bold text-charcoal dark:text-cream">1-Tap Kick Logger</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
@@ -1204,10 +1650,14 @@ export const LandingPage: React.FC = () => {
         featureTitle="Our Pregnancy Pro"
       />
 
-      <CrossPlatformUpgradeModal
-        isOpen={showCrossPlatformModal}
-        onClose={() => setShowCrossPlatformModal(false)}
-      />
+      {!__NATIVE_MOBILE__ && (
+        <React.Suspense fallback={null}>
+          <CrossPlatformUpgradeModal
+            isOpen={showCrossPlatformModal}
+            onClose={() => setShowCrossPlatformModal(false)}
+          />
+        </React.Suspense>
+      )}
 
     </div>
   );
