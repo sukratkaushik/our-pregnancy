@@ -695,27 +695,27 @@ export const LandingPage: React.FC = () => {
           {/* Premium Value Callout / Conversion Card */}
           <div className="mt-12 md:mt-14 bg-white border border-sage/30 rounded-[24px] p-6 md:p-8 shadow-md relative overflow-hidden">
             <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-bl from-sage-pale/30 via-gold/5 to-transparent rounded-full filter blur-3xl pointer-events-none" />
-            <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-              <div className="max-w-2xl">
+            <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 lg:gap-10">
+              <div className="flex-1 min-w-0">
                 <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-gold/15 text-gold text-[11px] font-bold uppercase tracking-wider mb-2.5 border border-gold/25">
                   <Sparkles size={13} className="text-gold" /> Why Upgrade to Pro Plan?
                 </div>
                 <h3 className="font-serif text-2xl md:text-[26px] font-bold text-charcoal mb-2.5 leading-snug">
                   Essential tracking is free. AI maternal wellness is your superpower.
                 </h3>
-                <p className="text-medium text-[14px] leading-relaxed mb-4">
+                <p className="text-medium text-[14px] leading-relaxed mb-4 max-w-3xl">
                   While daily kick tracking and government scheme navigators are free forever, Pro Plan gives you an on-demand 24/7 maternal wellness companion whenever questions arise — day or night.
                 </p>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[12.5px] font-semibold text-charcoal">
-                  <div className="flex items-center gap-2 bg-cream/70 p-2.5 rounded-xl border border-border">
+                <div className="flex flex-wrap items-center gap-2.5 text-[12.5px] font-semibold text-charcoal">
+                  <div className="inline-flex items-center gap-2 bg-cream/70 px-3.5 py-2.5 rounded-xl border border-border whitespace-nowrap">
                     <CheckCircle2 size={15} className="text-sage shrink-0" />
                     <span>24/7 AI Wellness Chat</span>
                   </div>
-                  <div className="flex items-center gap-2 bg-cream/70 p-2.5 rounded-xl border border-border">
+                  <div className="inline-flex items-center gap-2 bg-cream/70 px-3.5 py-2.5 rounded-xl border border-border whitespace-nowrap">
                     <CheckCircle2 size={15} className="text-sage shrink-0" />
                     <span>AI Food &amp; Note Organizer</span>
                   </div>
-                  <div className="flex items-center gap-2 bg-cream/70 p-2.5 rounded-xl border border-border">
+                  <div className="inline-flex items-center gap-2 bg-cream/70 px-3.5 py-2.5 rounded-xl border border-border whitespace-nowrap">
                     <CheckCircle2 size={15} className="text-sage shrink-0" />
                     <span>Printable Pregnancy Summary</span>
                   </div>

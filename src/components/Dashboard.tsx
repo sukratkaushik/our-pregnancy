@@ -9,6 +9,7 @@ import { FloatingChatbot } from './FloatingChatbot';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { DashboardSkeleton } from './DashboardSkeleton';
+import { RightAdRail } from './RightAdRail';
 import { navigate } from '../utils/navigation';
 import { isNativeApp } from '../utils/nativeBridge';
 
@@ -186,10 +187,10 @@ export const Dashboard: React.FC = () => {
         progressPct={progressPct}
       />
 
-      {/* Body */}
-      <div className="max-w-[1000px] mx-auto px-4 md:px-10 lg:px-12 w-full flex-1 grid grid-cols-1 md:grid-cols-[220px_1fr] gap-4 md:gap-8 items-start relative pb-6">
+      {/* Body: Responsive 3-Column Desktop Grid with Standard Ad/Partner Space */}
+      <div className="max-w-[1400px] mx-auto px-4 md:px-6 lg:px-8 w-full flex-1 grid grid-cols-1 md:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[272px_minmax(0,1fr)_300px] gap-6 lg:gap-8 items-start relative pb-8">
         {/* Desktop Sidebar (Sticky while scrolling page) */}
-        <div className="hidden md:flex md:flex-col sticky top-[100px] max-h-[calc(100vh-120px)] overflow-y-auto overscroll-contain pr-2 pb-6 custom-scrollbar">
+        <div className="hidden md:flex md:flex-col sticky top-[86px] max-h-[calc(100vh-106px)] overflow-y-auto overscroll-contain pr-2 pb-6 custom-scrollbar">
           <Sidebar activePage={activePage} setActivePage={setActivePage} filterTasks={filterTasks} />
         </div>
 
@@ -202,7 +203,7 @@ export const Dashboard: React.FC = () => {
           />
           {/* Drawer Panel */}
           <div
-            className={`absolute top-0 bottom-0 left-0 w-[290px] bg-cream dark:bg-[#1B2936] shadow-2xl p-6 overflow-y-auto transition-transform duration-300 ease-out transform ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
+            className={`absolute top-0 bottom-0 left-0 w-[290px] bg-cream dark:bg-[#1B2936] shadow-2xl p-4 overflow-y-auto transition-transform duration-300 ease-out transform ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
           >
             <div className="flex justify-between items-center mb-4 pb-2 border-b border-border">
               <span className="font-serif text-[18px] text-sage-dark dark:text-sage font-bold">Navigation</span>
@@ -273,6 +274,9 @@ export const Dashboard: React.FC = () => {
             </AnimatePresence>
           </div>
         </main>
+
+        {/* Right Ad & Sponsorship Space (Modern IAB 300x250 Rail) */}
+        <RightAdRail />
       </div>
 
       {/* Full-width Footer matching Header dimensions */}

@@ -5,7 +5,48 @@ import { Task } from '../types';
 import { auth, signInWithGoogle, signInWithApple } from '../firebase';
 import { signOut } from 'firebase/auth';
 import { saveJourney } from '../cloudSync';
-import { ChevronDown, ChevronRight, Star, Search, X } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronRight,
+  Star,
+  Search,
+  X,
+  Flower2,
+  Footprints,
+  Timer,
+  Activity,
+  Smile,
+  Droplets,
+  Utensils,
+  TrendingUp,
+  HeartHandshake,
+  BookOpen,
+  Sparkles,
+  ScanLine,
+  Baby,
+  Plane,
+  Wind,
+  Sprout,
+  CalendarCheck,
+  Luggage,
+  Landmark,
+  ClipboardCheck,
+  Coins,
+  Calendar,
+  Stethoscope,
+  FolderArchive,
+  ScrollText,
+  Heart,
+  Settings,
+  MessageSquareHeart,
+  ShieldCheck,
+  Crown,
+  FileDown,
+  LogOut,
+  ArrowRight,
+  Sun,
+  Moon,
+} from 'lucide-react';
 import { navigate } from '../utils/navigation';
 import { getPlatform, isApplePlatform } from '../utils/nativeBridge';
 import { AppleIcon } from './common/AppleIcon';
@@ -105,55 +146,55 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
 
   const ALL_NAV_ITEMS: Array<{
     id: string;
-    icon: string;
+    icon: React.ComponentType<{ className?: string }>;
     label: string;
     tier: 'free' | 'pro';
     progress?: { done: number; total: number };
     hideFavorite?: boolean;
   }> = [
-    { id: 'tracker', icon: '🌸', label: 'My Journey', tier: 'free', hideFavorite: true },
-    { id: 'kickcounter', icon: '👣', label: 'Kick Counter', tier: 'free' },
-    { id: 'contractions', icon: '⏱', label: 'Contraction Timer', tier: 'free' },
-    { id: 'vitals', icon: '💙', label: 'Health Metrics', tier: 'free' },
-    { id: 'mood', icon: '😊', label: 'Mood Tracker', tier: 'free' },
-    { id: 'hydration', icon: '💧', label: 'Hydration', tier: 'free' },
-    { id: 'nutrition', icon: '🥗', label: 'Nutrition', tier: 'free' },
-    { id: 'symptoms', icon: '📈', label: 'Symptom Log', tier: 'free' },
-    { id: 'partnersync', icon: '🤝', label: 'Partner Sync', tier: 'pro' },
-    { id: 'notes', icon: '📝', label: 'Notes & Journal', tier: 'free' },
-    { id: 'askourpregnancy', icon: '✨', label: 'OPIN AI', tier: 'pro' },
-    { id: 'foodscanner', icon: '🤖', label: 'AI Food Guide', tier: 'pro' },
-    { id: 'babynames', icon: '🌟', label: 'Name Generator', tier: 'pro' },
-    { id: 'travel', icon: '✈️', label: 'Safe Travel Guide', tier: 'pro' },
-    { id: 'breathing', icon: '🌬️', label: 'Breathing & Garbh Sanskar', tier: 'pro' },
-    { id: 'dev', icon: '🌱', label: 'Development', tier: 'free', progress: getProgress(devTasks) },
-    { id: 'medical-schedule', icon: '🏥', label: 'Visits & Vaccines', tier: 'free', progress: getProgress(DEADLINE_TASKS) },
-    { id: 'baby-prep-bag', icon: '👜', label: 'Hospital Bag & Prep', tier: 'free', progress: getProgress(prepTasks) },
-    { id: 'cost-schemes', icon: '🏛️', label: 'Govt Schemes & Costs', tier: 'free', progress: getProgress(FIN_TASKS) },
-    { id: 'prep', icon: '📋', label: 'Preparation', tier: 'free', progress: getProgress(prepTasks) },
-    { id: 'finance', icon: '💰', label: 'Financial', tier: 'free', progress: getProgress(FIN_TASKS) },
-    { id: 'deadlines', icon: '📅', label: 'Deadlines', tier: 'free', progress: getProgress(DEADLINE_TASKS) },
-    { id: 'medical', icon: '🏥', label: 'Medical', tier: 'free', progress: getProgress(medTasks) },
-    { id: 'medical-reports', icon: '📂', label: 'Medical Reports', tier: 'pro' },
-    { id: 'schemes', icon: '🏛', label: 'Government Schemes', tier: 'free' },
-    { id: 'hospitalbag', icon: '👜', label: 'Hospital Bag', tier: 'free' },
-    { id: 'birthplan', icon: '📜', label: 'Birth Plan Builder', tier: 'free' },
-    { id: 'postpartum', icon: '🍃', label: 'Early Parenthood', tier: 'free' },
-    { id: 'profile', icon: '⚙️', label: 'Settings & Profile', tier: 'free', hideFavorite: true },
-    { id: 'feedback', icon: '💬', label: 'Feedback & Support', tier: 'free', hideFavorite: true },
-    ...(state.isAdmin || isSuperAdminEmail(auth.currentUser?.email) ? [{ id: 'admin-panel', icon: '👑', label: 'Admin Suite', tier: 'pro' as const, hideFavorite: true }] : []),
+    { id: 'tracker', icon: Flower2, label: 'My Journey', tier: 'free', hideFavorite: true },
+    { id: 'kickcounter', icon: Footprints, label: 'Kick Counter', tier: 'free' },
+    { id: 'contractions', icon: Timer, label: 'Contraction Timer', tier: 'free' },
+    { id: 'vitals', icon: Activity, label: 'Health Metrics', tier: 'free' },
+    { id: 'mood', icon: Smile, label: 'Mood Tracker', tier: 'free' },
+    { id: 'hydration', icon: Droplets, label: 'Hydration', tier: 'free' },
+    { id: 'nutrition', icon: Utensils, label: 'Nutrition', tier: 'free' },
+    { id: 'symptoms', icon: TrendingUp, label: 'Symptom Log', tier: 'free' },
+    { id: 'partnersync', icon: HeartHandshake, label: 'Partner Sync', tier: 'pro' },
+    { id: 'notes', icon: BookOpen, label: 'Notes & Journal', tier: 'free' },
+    { id: 'askourpregnancy', icon: Sparkles, label: 'OPIN AI', tier: 'pro' },
+    { id: 'foodscanner', icon: ScanLine, label: 'AI Food Guide', tier: 'pro' },
+    { id: 'babynames', icon: Baby, label: 'Name Generator', tier: 'pro' },
+    { id: 'travel', icon: Plane, label: 'Safe Travel Guide', tier: 'pro' },
+    { id: 'breathing', icon: Wind, label: 'Garbh Sanskar', tier: 'pro' },
+    { id: 'dev', icon: Sprout, label: 'Development', tier: 'free', progress: getProgress(devTasks) },
+    { id: 'medical-schedule', icon: CalendarCheck, label: 'Visits & Vaccines', tier: 'free', progress: getProgress(DEADLINE_TASKS) },
+    { id: 'baby-prep-bag', icon: Luggage, label: 'Hospital Bag', tier: 'free', progress: getProgress(prepTasks) },
+    { id: 'cost-schemes', icon: Landmark, label: 'Govt. Benefits', tier: 'free', progress: getProgress(FIN_TASKS) },
+    { id: 'prep', icon: ClipboardCheck, label: 'Preparation', tier: 'free', progress: getProgress(prepTasks) },
+    { id: 'finance', icon: Coins, label: 'Financial', tier: 'free', progress: getProgress(FIN_TASKS) },
+    { id: 'deadlines', icon: Calendar, label: 'Deadlines', tier: 'free', progress: getProgress(DEADLINE_TASKS) },
+    { id: 'medical', icon: Stethoscope, label: 'Medical', tier: 'free', progress: getProgress(medTasks) },
+    { id: 'medical-reports', icon: FolderArchive, label: 'Medical Reports', tier: 'pro' },
+    { id: 'schemes', icon: Landmark, label: 'Govt. Benefits', tier: 'free' },
+    { id: 'hospitalbag', icon: Luggage, label: 'Hospital Bag', tier: 'free' },
+    { id: 'birthplan', icon: ScrollText, label: 'Birth Plan Builder', tier: 'free' },
+    { id: 'postpartum', icon: Heart, label: 'Early Parenthood', tier: 'free' },
+    { id: 'profile', icon: Settings, label: 'Settings & Profile', tier: 'free', hideFavorite: true },
+    { id: 'feedback', icon: MessageSquareHeart, label: 'Feedback & Support', tier: 'free', hideFavorite: true },
+    ...(state.isAdmin || isSuperAdminEmail(auth.currentUser?.email) ? [{ id: 'admin-panel', icon: ShieldCheck, label: 'Admin Suite', tier: 'pro' as const, hideFavorite: true }] : []),
   ];
 
   const NavItem = ({
     id,
-    icon,
+    icon: Icon,
     label,
     tier,
     progress,
     hideFavorite
   }: {
     id: string;
-    icon: string;
+    icon: React.ComponentType<{ className?: string }>;
     label: string;
     tier?: 'free' | 'pro';
     progress?: { done: number; total: number };
@@ -170,42 +211,36 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
             setActivePage(id);
             setSearchQuery('');
           }}
-          className={`flex items-center gap-2 p-[8.5px_10px] rounded-[10px] text-[13.5px] font-semibold md:font-medium cursor-pointer transition-all w-full text-left
+          className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-[13px] font-medium cursor-pointer transition-all duration-150 w-full text-left
             ${isActive
-              ? 'bg-sage-pale/60 dark:bg-sage/10 text-sage-dark dark:text-sage font-bold border border-sage/20 shadow-xs'
-              : 'bg-transparent border border-transparent text-charcoal/80 hover:bg-sage-pale/40 hover:text-sage-dark dark:hover:text-sage dark:hover:bg-sage-pale/5'}
-            ${!hideFavorite ? 'pr-8' : ''}`}
+              ? 'bg-sage-pale/70 dark:bg-sage/15 text-sage-dark dark:text-sage font-semibold shadow-xs'
+              : 'bg-transparent text-charcoal/75 dark:text-cream/80 hover:bg-sage-pale/35 hover:text-charcoal dark:hover:text-cream dark:hover:bg-sage-pale/5'}
+            ${!hideFavorite ? (isFav ? 'pr-7' : 'group-hover:pr-7') : ''}`}
         >
-          <span className="text-[15px] w-5 text-center shrink-0" translate="no" aria-hidden="true">{icon}</span>
-          <span className="flex-1 leading-snug whitespace-normal break-words py-0.5">{label}</span>
+          <span className={`w-4 h-4 shrink-0 transition-colors flex items-center justify-center ${isActive ? 'text-sage-dark dark:text-sage' : 'text-charcoal/50 dark:text-stone-300 group-hover:text-sage-dark dark:group-hover:text-sage'}`}>
+            <Icon className="w-4 h-4" />
+          </span>
+          <span className="flex-1 min-w-0 truncate leading-snug" title={label}>{label}</span>
 
           {/* Progress (for checklist tasks) */}
           {progress && progress.total > 0 ? (
-            <div className="ml-auto min-w-[52px] flex flex-col gap-0.5 items-end shrink-0">
-              <span className={`text-[10px] font-bold leading-none flex items-center gap-1
-                ${isActive ? 'text-sage-dark dark:text-sage' : 'text-charcoal/65'}`}>
-                <span className="text-[8.5px] uppercase font-semibold text-sage-dark/80 dark:text-sage">Free</span>
-                <span className="opacity-40">•</span>
-                <span>{progress.done}/{progress.total}</span>
+            <div className="ml-auto min-w-[38px] flex flex-col gap-1 items-end shrink-0">
+              <span className={`text-[10.5px] font-medium tabular-nums leading-none ${isActive ? 'text-sage-dark dark:text-sage font-semibold' : 'text-charcoal/60 dark:text-stone-300'}`}>
+                {progress.done}/{progress.total}
               </span>
-              <div className="w-full h-1 bg-charcoal/10 dark:bg-white/10 rounded-full overflow-hidden">
+              <div className="w-10 h-1 bg-charcoal/10 dark:bg-white/10 rounded-full overflow-hidden">
                 <div
-                  className={`h-full ${isActive ? 'bg-sage-dark dark:bg-sage' : 'bg-sage-dark/60 dark:bg-sage/60'} transition-all duration-300`}
+                  className={`h-full ${isActive ? 'bg-sage-dark dark:bg-sage' : 'bg-sage/60 dark:bg-sage/60'} transition-all duration-300`}
                   style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }}
                 />
               </div>
             </div>
-          ) : (
-            /* Tier Badge (Pro vs Free) */
-            <span
-              className={`ml-auto shrink-0 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded leading-none transition-transform
-                ${effectiveTier === 'pro'
-                  ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 shadow-3xs font-extrabold'
-                  : 'bg-sage/10 text-sage-dark dark:text-sage border border-sage/20 font-semibold'}`}
-            >
-              {effectiveTier === 'pro' ? 'PRO' : 'FREE'}
+          ) : effectiveTier === 'pro' ? (
+            /* Tier Badge - ONLY show for Pro items! Free is the baseline expectation */
+            <span className="ml-auto shrink-0 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full leading-none bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
+              PRO
             </span>
-          )}
+          ) : null}
         </button>
         {!hideFavorite && (
           <button
@@ -239,7 +274,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
   };
 
   const renderTierFilter = () => (
-    <div className="flex items-center gap-1.5 mb-3 px-3">
+    <div className="flex items-center p-1 bg-charcoal/5 dark:bg-white/5 rounded-xl mb-3 mx-2 border border-border/50">
       {(['all', 'free', 'pro'] as const).map(tier => {
         const isSelected = tierFilter === tier;
         return (
@@ -247,14 +282,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
             key={tier}
             type="button"
             onClick={() => setTierFilter(tier)}
-            className={`flex-1 py-1.5 px-1.5 text-[11px] font-bold rounded-lg transition-all capitalize cursor-pointer border text-center leading-none
+            className={`flex-1 py-1 px-2 text-[11.5px] font-medium rounded-lg transition-all capitalize cursor-pointer text-center leading-none
               ${isSelected
-                ? tier === 'pro'
-                  ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200 border-amber-500/40 shadow-xs'
-                  : tier === 'free'
-                    ? 'bg-sage-pale text-sage-dark dark:bg-sage/20 dark:text-sage border-sage/40 shadow-xs'
-                    : 'bg-charcoal/10 dark:bg-white/10 text-charcoal dark:text-cream border-charcoal/20 shadow-xs'
-                : 'bg-white/60 dark:bg-charcoal/10 text-charcoal/60 dark:text-stone-300 hover:text-charcoal border-border/60 hover:bg-white'}`}
+                ? 'bg-white dark:bg-charcoal text-charcoal dark:text-cream shadow-xs font-semibold'
+                : 'text-charcoal/60 dark:text-stone-300 hover:text-charcoal'}`}
           >
             {tier === 'all' ? 'All' : tier === 'free' ? 'Free' : 'Pro'}
           </button>
@@ -264,20 +295,20 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
   );
 
   const renderSearchInput = () => (
-    <div className="relative mb-2 px-3">
+    <div className="relative mb-2 px-2">
       <div className="relative flex items-center group">
-        <Search className="absolute left-3 w-4 h-4 text-charcoal/55 pointer-events-none transition-colors group-focus-within:text-sage-dark dark:group-focus-within:text-sage" />
+        <Search className="absolute left-3 w-4 h-4 text-charcoal/45 pointer-events-none transition-colors group-focus-within:text-sage-dark dark:group-focus-within:text-sage" />
         <input
           type="text"
           placeholder="Search features..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full pl-9 pr-8 py-2 text-[13.5px] font-sans font-medium rounded-[10px] border border-border/80 dark:border-border/20 bg-white dark:bg-charcoal/15 text-charcoal placeholder:text-charcoal/45 focus:outline-none focus:border-sage-dark dark:focus:border-sage focus:ring-2 focus:ring-sage/15 transition-all shadow-xs"
+          className="w-full pl-9 pr-8 py-2 text-[13px] font-sans font-medium rounded-xl border border-border/70 dark:border-border/20 bg-white dark:bg-charcoal/15 text-charcoal dark:text-cream placeholder:text-charcoal/40 focus:outline-none focus:border-sage-dark dark:focus:border-sage focus:ring-2 focus:ring-sage/15 transition-all shadow-xs"
         />
         {searchQuery && (
           <button
             onClick={() => setSearchQuery('')}
-            className="absolute right-2.5 p-1 rounded-md text-charcoal/55 hover:text-charcoal dark:hover:text-charcoal transition-all"
+            className="absolute right-2.5 p-1 rounded-md text-charcoal/50 hover:text-charcoal dark:hover:text-cream transition-all"
             title="Clear Search"
           >
             <X className="w-3.5 h-3.5" />
@@ -289,7 +320,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
 
   const renderSearchResults = () => (
     <div className="space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-200">
-      <div className="text-[13px] font-bold tracking-[1px] uppercase text-sage-dark dark:text-sage mb-2 pl-3 flex items-center justify-between">
+      <div className="text-[12px] font-semibold tracking-wider uppercase text-sage-dark dark:text-sage mb-2 pl-3 flex items-center justify-between">
         <span>Search Results ({filteredNavItems.length})</span>
         <button onClick={() => setSearchQuery('')} className="text-charcoal/55 hover:text-sage-dark dark:hover:text-sage normal-case font-normal text-[11px] cursor-pointer">
           Clear
@@ -318,10 +349,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
     return (
       <button
         onClick={() => setActiveCategory(id)}
-        className="w-full flex items-center justify-between py-3.5 border-b border-border/50 dark:border-border/10 text-charcoal/85 hover:text-sage-dark dark:hover:text-sage transition-all cursor-pointer text-left group"
+        className="w-full flex items-center justify-between py-3 border-b border-border/50 dark:border-border/10 text-charcoal/85 hover:text-sage-dark dark:hover:text-sage transition-all cursor-pointer text-left group"
       >
-        <span className="text-[13.5px] font-bold tracking-[1px] uppercase group-hover:translate-x-1 transition-transform duration-300 leading-normal whitespace-normal text-left flex-1">{label}</span>
-        <ChevronRight className="w-4 h-4 text-charcoal/55 group-hover:text-sage-dark dark:group-hover:text-sage group-hover:translate-x-0.5 transition-all duration-300" />
+        <span className="text-[13px] font-semibold tracking-wide uppercase group-hover:translate-x-0.5 transition-transform duration-200 leading-normal whitespace-normal text-left flex-1">{label}</span>
+        <ChevronRight className="w-4 h-4 text-charcoal/45 group-hover:text-sage-dark dark:group-hover:text-sage group-hover:translate-x-0.5 transition-all duration-200" />
       </button>
     );
   };
@@ -335,11 +366,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
         {renderTierFilter()}
         <button
           onClick={() => setActiveCategory(null)}
-          className="flex items-center gap-1.5 text-[12.5px] font-bold tracking-[1px] uppercase text-sage-dark dark:text-sage hover:text-sage dark:hover:text-sage-light mb-4 cursor-pointer px-3"
+          className="flex items-center gap-1.5 text-[12px] font-semibold tracking-wide uppercase text-sage-dark dark:text-sage hover:text-sage dark:hover:text-sage-light mb-4 cursor-pointer px-3"
         >
           ← Back to Categories
         </button>
-        <div className="text-[13px] font-bold tracking-[1px] uppercase text-charcoal/60 mb-3 pl-3">
+        <div className="text-[12px] font-semibold tracking-wider uppercase text-charcoal/60 mb-3 pl-3">
           {categoryInfo.label}
         </div>
         <div className="space-y-0.5 animate-in fade-in slide-in-from-left-2 duration-300">
@@ -366,13 +397,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
         ) : (
           <>
             {(tierFilter === 'all' || tierFilter === 'free') && (
-              <NavItem id="tracker" icon="🌸" label="My Journey" hideFavorite />
+              <NavItem id="tracker" icon={Flower2} label="My Journey" hideFavorite />
             )}
 
             {state.favoritePages && state.favoritePages.length > 0 && (
               <div className="mt-4 mb-2">
-                <div className="text-[13px] font-bold tracking-[1px] uppercase text-gold mb-2 pl-3 flex items-center gap-1.5">
-                  ★ Favourites
+                <div className="text-[12px] font-semibold tracking-wider uppercase text-gold mb-2 pl-3 flex items-center gap-1.5">
+                  <Star className="w-3 h-3 fill-gold" /> Favourites
                 </div>
                 <div className="space-y-0.5">
                   {state.favoritePages
@@ -391,7 +422,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
             )}
 
             <div className="mt-4 mb-2">
-              <div className="text-[13px] font-bold tracking-[1px] uppercase text-charcoal/60 mb-1.5 pl-3 leading-normal whitespace-normal">Features</div>
+              <div className="text-[12px] font-semibold tracking-wider uppercase text-charcoal/60 mb-1.5 pl-3 leading-normal whitespace-normal">Features</div>
               <div className="flex flex-col">
                 {Object.keys(CATEGORIES).map(catId => {
                   if (getCategoryVisibleItems(catId).length === 0) return null;
@@ -402,10 +433,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
 
             <div className="h-px bg-border/50 dark:bg-border/10 my-4" />
             {(tierFilter === 'all' || tierFilter === 'pro') && (
-              <NavItem id="partnersync" icon="🤝" label="Partner Sync" />
+              <NavItem id="partnersync" icon={HeartHandshake} label="Partner Sync" />
             )}
             {(tierFilter === 'all' || tierFilter === 'free') && (
-              <NavItem id="notes" icon="📝" label="Notes & Journal" />
+              <NavItem id="notes" icon={BookOpen} label="Notes & Journal" />
             )}
           </>
         )}
@@ -415,11 +446,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
         <div className="space-y-2">
           <button
             onClick={toggleDarkMode}
-            className={`w-full py-2.5 px-3.5 border border-border/80 dark:border-border/20 rounded-[10px] font-sans text-[13px] font-medium cursor-pointer transition-all flex items-center justify-between shadow-xs
-              ${state.isDarkModeActive ? 'bg-sage-pale/60 border-sage/40 text-sage-dark dark:text-sage font-bold' : 'bg-white dark:bg-charcoal/15 text-charcoal/85 hover:border-charcoal'}`}
+            className={`w-full py-2.5 px-3.5 border border-border/80 dark:border-border/20 rounded-xl font-sans text-[13px] font-medium cursor-pointer transition-all flex items-center justify-between shadow-xs
+              ${state.isDarkModeActive ? 'bg-sage-pale/60 border-sage/40 text-sage-dark dark:text-sage font-semibold' : 'bg-white dark:bg-charcoal/15 text-charcoal/85 hover:border-charcoal'}`}
           >
             <span className="flex items-center gap-2">
-              <span className="text-[15px]">{state.isDarkModeActive ? '🌙' : '☀️'}</span> Dark Mode
+              {state.isDarkModeActive ? <Moon className="w-4 h-4 text-sage-dark dark:text-sage" /> : <Sun className="w-4 h-4 text-amber-500" />}
+              <span>Dark Mode</span>
             </span>
             <div className={`w-8 h-4 rounded-full relative transition-colors ${state.isDarkModeActive ? 'bg-sage' : 'bg-border'}`}>
               <div className={`absolute top-[2px] w-3 h-3 rounded-full bg-white transition-all shadow-sm ${state.isDarkModeActive ? 'left-[18px]' : 'left-[2px]'}`} />
@@ -427,8 +459,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
           </button>
 
           {planTier === 'premium' || state.isPremium || state.isAdmin ? (
-            <div className="w-full py-2.5 px-3.5 bg-yellow-500/10 dark:bg-yellow-500/20 border border-gold/20 rounded-[10px] font-sans text-[12.5px] font-bold text-yellow-700 dark:text-gold flex items-center gap-2 shadow-xs">
-              <span>👑</span> Pro Plan Active
+            <div className="w-full py-2.5 px-3.5 bg-yellow-500/10 dark:bg-yellow-500/20 border border-gold/20 rounded-xl font-sans text-[12.5px] font-semibold text-yellow-700 dark:text-gold flex items-center gap-2 shadow-xs">
+              <Crown className="w-4 h-4 text-amber-500" />
+              <span>Pro Plan Active</span>
             </div>
           ) : (
             <button
@@ -439,12 +472,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
                   setShowCrossPlatformModal(true);
                 }
               }}
-              className="w-full py-2.5 px-3.5 bg-yellow-500/10 dark:bg-yellow-500/20 border border-gold/40 rounded-[10px] font-sans text-[13px] font-bold text-yellow-700 dark:text-gold cursor-pointer transition-all hover:bg-gold hover:text-charcoal flex items-center justify-between shadow-xs"
+              className="w-full py-2.5 px-3.5 bg-yellow-500/10 dark:bg-yellow-500/20 border border-gold/40 rounded-xl font-sans text-[13px] font-semibold text-yellow-800 dark:text-gold cursor-pointer transition-all hover:bg-gold hover:text-charcoal flex items-center justify-between shadow-xs"
             >
               <span className="flex items-center gap-2">
-                <span>✨</span> Upgrade to Pro Plan
+                <Sparkles className="w-4 h-4 text-amber-500" />
+                <span>Upgrade to Pro Plan</span>
               </span>
-              <span>➜</span>
+              <ArrowRight className="w-4 h-4" />
             </button>
           )}
 
@@ -454,17 +488,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
                 module.exportToPDF(state);
               });
             }}
-            className="w-full py-2.5 px-3.5 bg-white dark:bg-charcoal/15 border border-border/80 dark:border-border/20 rounded-[10px] font-sans text-[13px] font-medium text-charcoal/85 hover:text-sage-dark hover:bg-sage-pale/40 hover:border-sage/30 transition-all flex items-center gap-2.5 cursor-pointer text-left shadow-xs"
+            className="w-full py-2.5 px-3.5 bg-white dark:bg-charcoal/15 border border-border/80 dark:border-border/20 rounded-xl font-sans text-[13px] font-medium text-charcoal/85 hover:text-sage-dark hover:bg-sage-pale/40 hover:border-sage/30 transition-all flex items-center gap-2.5 cursor-pointer text-left shadow-xs"
           >
-            <span>📄</span>
+            <FileDown className="w-4 h-4 text-charcoal/60" />
             <span>Export Care Plan PDF</span>
           </button>
 
           <button
             onClick={handleLogout}
-            className="w-full py-2.5 px-3.5 bg-white dark:bg-charcoal/15 border border-border/80 dark:border-border/20 rounded-[10px] font-sans text-[13px] font-medium text-critical/85 hover:text-critical hover:bg-critical-bg hover:border-critical/30 transition-all flex items-center gap-2.5 cursor-pointer text-left shadow-xs"
+            className="w-full py-2.5 px-3.5 bg-white dark:bg-charcoal/15 border border-border/80 dark:border-border/20 rounded-xl font-sans text-[13px] font-medium text-critical/85 hover:text-critical hover:bg-critical-bg hover:border-critical/30 transition-all flex items-center gap-2.5 cursor-pointer text-left shadow-xs"
           >
-            <span>🚪</span>
+            <LogOut className="w-4 h-4 text-critical/80" />
             <span>Log Out</span>
           </button>
         </div>
@@ -485,21 +519,21 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
 
     return (
       <div
-        className="flex items-center justify-between cursor-pointer py-1 mt-4 mb-2 pl-3 select-none group"
+        className="flex items-center justify-between cursor-pointer py-1.5 mt-3 mb-1 pl-3 select-none group rounded-lg hover:bg-sage-pale/20 transition-colors"
         onClick={() => setExpandedSections(prev => ({ ...prev, [id]: !prev[id] }))}
       >
-        <div className="text-[13px] font-bold tracking-[1px] uppercase text-charcoal/60 group-hover:text-sage-dark dark:group-hover:text-sage transition-colors leading-normal whitespace-normal text-left flex-1">
+        <div className="text-[11.5px] font-semibold tracking-wider uppercase text-charcoal/50 dark:text-stone-300 group-hover:text-sage-dark dark:group-hover:text-sage transition-colors leading-normal whitespace-normal text-left flex-1">
           {label}
         </div>
-        <div className="text-charcoal/55 group-hover:text-sage-dark dark:group-hover:text-sage flex items-center justify-center w-5 h-5 rounded hover:bg-gray-100 dark:hover:bg-charcoal/20 transition-colors mr-1">
-          {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+        <div className="text-charcoal/45 group-hover:text-sage-dark dark:group-hover:text-sage flex items-center justify-center w-5 h-5 rounded transition-colors mr-1">
+          {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
         </div>
       </div>
     );
   };
 
   return (
-    <div className="pt-8 no-print">
+    <div className="pt-4 no-print">
       {renderSearchInput()}
       {renderTierFilter()}
 
@@ -508,12 +542,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
       ) : (
         <>
           {(tierFilter === 'all' || tierFilter === 'free') && (
-            <NavItem id="tracker" icon="🌸" label="My Journey" hideFavorite />
+            <NavItem id="tracker" icon={Flower2} label="My Journey" hideFavorite />
           )}
 
           {state.favoritePages && state.favoritePages.length > 0 && (
-            <div className="mt-4 mb-2">
-              <div className="text-[13px] font-bold tracking-[1px] uppercase text-gold mb-2 pl-3 flex items-center gap-1.5">
+            <div className="mt-3 mb-1">
+              <div className="text-[11.5px] font-semibold tracking-wider uppercase text-gold mb-1.5 pl-3 flex items-center gap-1.5">
                 <Star className="w-3 h-3 fill-gold" /> Favourites
               </div>
               <div className="space-y-0.5">
@@ -536,7 +570,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
             <>
               <SectionHeader id="daily" label="Daily Logs" />
               {expandedSections['daily'] && (
-                <div className="space-y-0.5 animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-150">
                   {CATEGORIES.daily.items.map(itemId => {
                     const item = ALL_NAV_ITEMS.find(i => i.id === itemId);
                     if (!item) return null;
@@ -552,7 +586,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
             <>
               <SectionHeader id="smart" label="Smart Tools" />
               {expandedSections['smart'] && (
-                <div className="space-y-0.5 animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-150">
                   {CATEGORIES.smart.items.map(itemId => {
                     const item = ALL_NAV_ITEMS.find(i => i.id === itemId);
                     if (!item) return null;
@@ -568,7 +602,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
             <>
               <SectionHeader id="tasks" label="Planning & Tasks" />
               {expandedSections['tasks'] && (
-                <div className="space-y-0.5 animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-150">
                   {CATEGORIES.tasks.items.map(itemId => {
                     const item = ALL_NAV_ITEMS.find(i => i.id === itemId);
                     if (!item) return null;
@@ -584,7 +618,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
             <>
               <SectionHeader id="health" label="Medical & Govt" />
               {expandedSections['health'] && (
-                <div className="space-y-0.5 animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-150">
                   {CATEGORIES.health.items.map(itemId => {
                     const item = ALL_NAV_ITEMS.find(i => i.id === itemId);
                     if (!item) return null;
@@ -600,7 +634,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
             <>
               <SectionHeader id="labor" label="Labor & Postpartum" />
               {expandedSections['labor'] && (
-                <div className="space-y-0.5 animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-150">
                   {CATEGORIES.labor.items.map(itemId => {
                     const item = ALL_NAV_ITEMS.find(i => i.id === itemId);
                     if (!item) return null;
@@ -616,8 +650,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
       )}
 
       {/* Utilities Group (Export PDF & Logout) */}
-      <div className="h-px bg-border my-4" />
-      <div className="space-y-2">
+      <div className="h-px bg-border/60 my-4 mx-2" />
+      <div className="space-y-1.5 px-1">
         {planTier === 'free' && getPlatform() !== 'ios' && (
           <button
             onClick={() => {
@@ -627,12 +661,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
                 setShowCrossPlatformModal(true);
               }
             }}
-            className="w-full py-2.5 px-3.5 bg-yellow-500/10 dark:bg-yellow-500/20 border border-gold/40 rounded-[10px] font-sans text-[13px] font-bold text-yellow-800 dark:text-gold cursor-pointer transition-all hover:bg-gold hover:text-charcoal flex items-center justify-between shadow-xs"
+            className="w-full py-2.5 px-3 bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/30 rounded-xl font-sans text-[12.5px] font-semibold text-amber-800 dark:text-amber-300 cursor-pointer transition-all hover:bg-amber-500/20 flex items-center justify-between shadow-xs"
           >
             <span className="flex items-center gap-2">
-              <span>✨</span> Upgrade to Pro Plan
+              <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              <span>Upgrade to Pro Plan</span>
             </span>
-            <span>➜</span>
+            <ArrowRight className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
           </button>
         )}
 
@@ -642,9 +677,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
               module.exportToPDF(state);
             });
           }}
-          className="w-full py-2.5 px-3.5 bg-white dark:bg-charcoal/15 border border-border/80 dark:border-border/20 rounded-[10px] font-sans text-[13px] font-medium text-charcoal/85 hover:text-sage-dark hover:bg-sage-pale/40 hover:border-sage/30 transition-all flex items-center gap-2.5 cursor-pointer text-left shadow-xs"
+          className="w-full py-2 px-3 bg-white dark:bg-charcoal/15 border border-border/80 dark:border-border/20 rounded-xl font-sans text-[12.5px] font-medium text-charcoal/80 hover:text-sage-dark hover:bg-sage-pale/40 hover:border-sage/30 transition-all flex items-center gap-2.5 cursor-pointer text-left shadow-xs"
         >
-          <span>📄</span>
+          <FileDown className="w-3.5 h-3.5 text-charcoal/60" />
           <span>Export Care Plan PDF</span>
         </button>
 
@@ -666,7 +701,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
                   console.error("Apple Sign-in failed", e);
                 }
               }}
-              className="w-full py-2 px-3 bg-black text-white rounded-[10px] font-sans text-[12.5px] font-bold hover:bg-neutral-800 transition-all flex items-center gap-2 cursor-pointer text-left shadow-xs"
+              className="w-full py-2 px-3 bg-black text-white rounded-xl font-sans text-[12px] font-semibold hover:bg-neutral-800 transition-all flex items-center gap-2 cursor-pointer text-left shadow-xs"
             >
               <AppleIcon className="w-4 h-4 shrink-0 text-white" />
               <span>Sign in with Apple</span>
@@ -687,7 +722,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
                   console.error("Google Sign-in failed", e);
                 }
               }}
-              className="w-full py-2 px-3 bg-white border border-border text-charcoal rounded-[10px] font-sans text-[12.5px] font-bold hover:bg-cream transition-all flex items-center gap-2 cursor-pointer text-left shadow-xs"
+              className="w-full py-2 px-3 bg-white border border-border text-charcoal rounded-xl font-sans text-[12px] font-semibold hover:bg-cream transition-all flex items-center gap-2 cursor-pointer text-left shadow-xs"
             >
               <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="w-3.5 h-3.5 bg-white rounded-full p-0.5 shrink-0" />
               <span>Sign in with Google</span>
@@ -697,9 +732,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, setActivePage, fil
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full py-2.5 px-3.5 bg-white dark:bg-charcoal/15 border border-border/80 dark:border-border/20 rounded-[10px] font-sans text-[13px] font-medium text-critical/85 hover:text-critical hover:bg-critical-bg hover:border-critical/30 transition-all flex items-center gap-2.5 cursor-pointer text-left shadow-xs"
+            className="w-full py-2 px-3 bg-white dark:bg-charcoal/15 border border-border/80 dark:border-border/20 rounded-xl font-sans text-[12.5px] font-medium text-critical/85 hover:text-critical hover:bg-critical-bg hover:border-critical/30 transition-all flex items-center gap-2.5 cursor-pointer text-left shadow-xs"
           >
-            <span>🚪</span>
+            <LogOut className="w-3.5 h-3.5 text-critical/80" />
             <span>Log Out</span>
           </button>
         )}

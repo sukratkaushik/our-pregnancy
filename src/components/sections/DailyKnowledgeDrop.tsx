@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
 import { usePlanner } from '../../store';
-import { Sparkles, Flame } from 'lucide-react';
+import { Sparkles, ShieldCheck, CheckCircle2, ChevronRight } from 'lucide-react';
 
 const DAILY_KNOWLEDGE = [
-  { myth: "You need to eat for two during pregnancy.", fact: "You only need about 300 extra calories a day in the second and third trimesters." },
-  { myth: "You shouldn't exercise while pregnant.", fact: "Moderate exercise like walking or swimming is actually highly recommended and beneficial." },
-  { myth: "Heartburn means your baby will have lots of hair.", fact: "This one is actually partially true! Hormones that cause heartburn also promote fetal hair growth." },
-  { myth: "You shouldn't drink coffee while pregnant.", fact: "You can safely consume up to 200mg of caffeine (about one 12oz cup of coffee) per day." },
-  { myth: "Carrying high means it's a girl, carrying low means a boy.", fact: "How you carry depends entirely on your body type, muscle tone, and the baby's position." },
-  { myth: "Spicy food can trigger labor.", fact: "There is no scientific evidence that spicy food induces labor." },
-  { myth: "You must sleep on your left side.", fact: "While left side is optimal for blood flow, sleeping on your right side is also perfectly safe." },
+  { myth: "You need to eat for two during pregnancy.", fact: "You only need about 300 extra calories a day in the second and third trimesters to support fetal development." },
+  { myth: "You shouldn't exercise while pregnant.", fact: "Moderate exercise like prenatal walking, light yoga, or swimming is highly recommended by ACOG and NHS." },
+  { myth: "Heartburn means your baby will have lots of hair.", fact: "Partially true! Elevated estrogen and progesterone relax the esophageal sphincter while simultaneously promoting fetal hair growth." },
+  { myth: "You shouldn't drink any coffee while pregnant.", fact: "Clinical guidelines confirm up to 200mg of caffeine daily (one standard cup of coffee) is safe during pregnancy." },
+  { myth: "Carrying high means it's a girl, carrying low means a boy.", fact: "Abdominal contour depends entirely on maternal abdominal wall tone, pelvic structure, and fetal presentation — not gender." },
+  { myth: "Spicy food can trigger labor contractions.", fact: "There is no clinical evidence that spices induce labor; it may merely stimulate maternal gastric motility." },
+  { myth: "You must exclusively sleep on your left side.", fact: "While left lateral positioning optimizes venous return, right-side sleeping is also medically safe and supported." },
 ];
 
 export const DailyKnowledgeDrop: React.FC = () => {
@@ -31,39 +31,57 @@ export const DailyKnowledgeDrop: React.FC = () => {
   };
 
   return (
-    <div className="glass-panel rounded-[24px] p-6 shadow-sm mb-6 relative overflow-hidden animate-in fade-in duration-300">
-      <div className="flex justify-between items-center mb-4">
-        <div className="flex items-center gap-2 text-sage font-semibold tracking-[1.2px] uppercase text-[11px]">
-          <Sparkles size={14} className="animate-pulse" />
-          <span>Daily Knowledge Drop</span>
+    <div className="bg-white/80 dark:bg-white/5 border border-border/70 dark:border-border/20 rounded-2xl p-5 md:p-6 shadow-3xs mb-6 transition-all">
+      <div className="flex justify-between items-center mb-3">
+        <div className="flex items-center gap-2 text-sage-dark dark:text-sage font-semibold tracking-wider uppercase text-[11px]">
+          <ShieldCheck size={14} className="text-sage" />
+          <span>Evidence-Based Clinical Insight</span>
         </div>
 
         {(state.dailyKnowledgeStreak || 0) > 0 && (
-          <div className="flex items-center gap-1.5 bg-white/90 dark:bg-white/15 px-3 py-1 rounded-full border border-border/85 dark:border-white/15 shadow-xs text-[11px] font-bold text-orange-500 hover:scale-105 transition-transform duration-300">
-            <Flame size={12} className="fill-orange-500 text-orange-500 animate-bounce" />
-            <span>{state.dailyKnowledgeStreak} Day Streak</span>
+          <div className="flex items-center gap-1.5 bg-sage-pale/60 dark:bg-sage/10 px-2.5 py-1 rounded-full border border-sage/20 text-[11px] font-semibold text-sage-dark dark:text-sage">
+            <CheckCircle2 size={12} className="text-sage" />
+            <span>Day {state.dailyKnowledgeStreak} streak</span>
           </div>
         )}
       </div>
 
-      <div className="bg-white/50 dark:bg-white/5 backdrop-blur-md rounded-[18px] p-6 border-[1.5px] border-white/20 dark:border-white/10 relative min-h-[140px] flex flex-col justify-center items-center text-center transition-all duration-500 shadow-xs hover:border-sage/40 hover:shadow-md">
+      <div className="bg-cream/50 dark:bg-charcoal/30 rounded-xl p-5 border border-border/50 dark:border-border/10 transition-all duration-300">
         {!isRevealed ? (
-          <div className="flex flex-col items-center cursor-pointer group w-full" onClick={handleReveal}>
-            <div className="w-12 h-12 rounded-full bg-sage-pale/60 dark:bg-sage/10 flex items-center justify-center text-sage mb-3 group-hover:scale-110 group-hover:rotate-12 transition-all duration-300">
-              <Sparkles size={24} />
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer group" onClick={handleReveal}>
+            <div>
+              <h3 className="font-serif text-[18px] font-medium text-charcoal dark:text-cream mb-1">
+                Today's Obstetric Fact Check
+              </h3>
+              <p className="text-[13px] text-charcoal/65 dark:text-cream/70 leading-relaxed">
+                Tap to explore today's evidence-based guideline and dispel common maternal myths.
+              </p>
             </div>
-            <h3 className="font-serif text-[19px] font-medium text-charcoal mb-1">Unlock Today's Fact</h3>
-            <p className="text-[12.5px] text-medium">Tap to reveal and build your streak!</p>
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 self-start md:self-auto px-3.5 py-1.5 rounded-lg text-[12px] font-semibold bg-white dark:bg-white/10 text-sage-dark dark:text-sage border border-border/70 dark:border-border/20 group-hover:border-sage/40 group-hover:bg-sage-pale/40 transition-all shadow-3xs shrink-0"
+            >
+              <span>Review Insight</span>
+              <ChevronRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+            </button>
           </div>
         ) : (
-          <div className="w-full animate-in zoom-in-95 duration-500 text-left">
-            <div className="mb-4">
-              <span className="text-[10px] font-bold tracking-[1.5px] uppercase text-red-500 bg-red-50 dark:bg-red-950/20 px-2.5 py-1 rounded-[6px] border border-red-200/30">Myth</span>
-              <p className="font-serif text-[17px] font-semibold text-charcoal mt-2.5 mb-4 leading-snug italic">"{knowledge.myth}"</p>
+          <div className="space-y-3.5 text-left">
+            <div>
+              <div className="inline-block text-[9.5px] font-bold tracking-wider uppercase text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/30 px-2 py-0.5 rounded border border-rose-200/50 mb-1.5">
+                Common Myth
+              </div>
+              <p className="font-serif text-[16px] font-semibold text-charcoal dark:text-cream leading-snug">
+                "{knowledge.myth}"
+              </p>
             </div>
-            <div className="border-t border-border/70 dark:border-border/10 pt-4">
-              <span className="text-[10px] font-bold tracking-[1.5px] uppercase text-sage bg-sage-pale dark:bg-sage/10 px-2.5 py-1 rounded-[6px] border border-sage-light/30">Fact</span>
-              <p className="text-[13.5px] text-medium dark:text-charcoal/90 mt-2.5 leading-[1.65] font-sans">{knowledge.fact}</p>
+            <div className="pt-3 border-t border-border/50 dark:border-border/10">
+              <div className="inline-block text-[9.5px] font-bold tracking-wider uppercase text-sage-dark dark:text-sage bg-sage-pale/80 dark:bg-sage/15 px-2 py-0.5 rounded border border-sage/20 mb-1.5">
+                Clinical Evidence
+              </div>
+              <p className="text-[13.5px] text-charcoal/80 dark:text-cream/85 leading-relaxed font-sans">
+                {knowledge.fact}
+              </p>
             </div>
           </div>
         )}
