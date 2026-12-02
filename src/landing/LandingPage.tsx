@@ -579,7 +579,7 @@ export const LandingPage: React.FC = () => {
               </div>
               <div>
                 <span className="text-[9.5px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-amber-500" /> 24/7 Doula AI
+                  <Sparkles className="w-3 h-3 text-amber-500" /> 24/7 OPIN AI
                 </span>
                 <div className="text-[12px] font-bold text-charcoal dark:text-cream leading-tight">Instant Reassurance</div>
               </div>
@@ -767,7 +767,7 @@ export const LandingPage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-center gap-2.5 mt-6">
             {[
               { id: 'food', label: 'AI Food Scanner', icon: Camera },
-              { id: 'reassurance', label: 'Nighttime AI Doula', icon: Sparkles },
+              { id: 'reassurance', label: '24/7 OPIN AI', icon: Sparkles },
               { id: 'partner', label: 'Private Partner Sync', icon: Baby },
               { id: 'timeline', label: 'Mobile Companion App', icon: Smartphone }
             ].map(tab => {
@@ -873,7 +873,7 @@ export const LandingPage: React.FC = () => {
                 <div className="pt-2 flex flex-col gap-2.5">
                   <div className="flex items-center gap-2.5 p-3 rounded-xl bg-sage-pale/40 dark:bg-sage/10 border border-sage/20 text-[12.5px] font-medium text-charcoal dark:text-cream">
                     <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
-                    <span><strong>24/7 Clinical AI Doula</strong> — Answers midnight queries on kicks, cramps, and safe positions.</span>
+                    <span><strong>24/7 Clinical OPIN AI</strong> — Answers midnight queries on kicks, cramps, and safe positions.</span>
                   </div>
                   <div className="flex items-center gap-2.5 p-3 rounded-xl bg-sage-pale/40 dark:bg-sage/10 border border-sage/20 text-[12.5px] font-medium text-charcoal dark:text-cream">
                     <ShieldCheck className="w-4 h-4 text-sage shrink-0" />
@@ -911,7 +911,7 @@ export const LandingPage: React.FC = () => {
                   {/* Floating Highlights around the Device */}
                   <div className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-white/95 dark:bg-[#1B2936]/95 backdrop-blur-md border border-border/80 shadow-lg absolute -bottom-2 -left-6 z-20">
                     <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-                    <span className="text-[11px] font-bold text-charcoal dark:text-cream">🌸 24/7 Empathetic Doula</span>
+                    <span className="text-[11px] font-bold text-charcoal dark:text-cream">🌸 24/7 Empathetic AI</span>
                   </div>
 
                   <div className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-white/95 dark:bg-[#1B2936]/95 backdrop-blur-md border border-border/80 shadow-lg absolute top-10 -right-6 z-20">

@@ -492,7 +492,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
             <div className="flex gap-2">
               <input
                 type="text"
-                placeholder="e.g. VIP_PARTNER_CODE or clinic code"
+                placeholder="Enter clinic or referral code"
                 value={promoInput}
                 onChange={(e) => {
                   const val = e.target.value.toUpperCase();
@@ -509,7 +509,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                     if (cleaned === 'VIP_PARTNER_CODE' || cleaned === 'OPIN30') {
                       setPromoApplied(true);
                     } else {
-                      alert('Invalid clinic code. Standard codes are VIP_PARTNER_CODE (90 days free) or OPIN30 (30 days free).');
+                      alert('Invalid clinic or gift code. Please check the code from your OB-GYN, midwife, or clinic and try again.');
                     }
                   }}
                   className="px-3 py-2 bg-sage text-white text-[12px] font-medium rounded-[8px] hover:bg-sage-dark transition-colors cursor-pointer"
