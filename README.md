@@ -4,6 +4,16 @@
 
 🌐 **Live at [ourpregnancy.in](https://ourpregnancy.in)**
 
+### One codebase, three platforms
+
+| Platform | How it's built | Status |
+|---|---|---|
+| 🌐 **Web (PWA)** | React 19 + Vite, installable, works offline | **Live** at [ourpregnancy.in](https://ourpregnancy.in) |
+| 🍎 **iOS** | Capacitor native shell: Sign in with Apple, HealthKit sync, StoreKit subscriptions via RevenueCat, biometric lock | v1.1.6, TestFlight builds; in App Store review |
+| 🤖 **Android** | Capacitor native shell: Google Sign-In, Health Connect, Google Play Billing via RevenueCat, local notifications | v1.1.6; Google Play listing in preparation |
+
+Built by co-founders **Sukrat Kaushik** (product, architecture, AI-agent-directed build) and **Lakshay Trehan**.
+
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![React](https://img.shields.io/badge/React-19-61dafb.svg)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178c6.svg)](https://www.typescriptlang.org/)
@@ -42,7 +52,7 @@ The app is live at **[ourpregnancy.in](https://ourpregnancy.in)** and supports:
 - **Google Authentication** via Firebase Auth with custom domain branding
 - **Firebase Hosting** on custom domain (`ourpregnancy.in`) with SSL
 - **AI integration** via secure Firebase Cloud Functions proxying Hugging Face models (Qwen2.5-72B for text, Qwen2.5-VL-72B for vision) — no API keys exposed client-side
-- **FHIR R4 interoperability** for exporting health data to enterprise EHR systems (Epic, Cerner)
+- **FHIR R4 Observation mapper** (blood pressure, weight, kick count) as groundwork for EHR interoperability
 - **PDF export** of the entire pregnancy care plan via jsPDF
 
 ---
