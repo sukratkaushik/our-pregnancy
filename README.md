@@ -9,8 +9,8 @@
 | Platform | How it's built | Status |
 |---|---|---|
 | 🌐 **Web (PWA)** | React 19 + Vite, installable, works offline | **Live** at [ourpregnancy.in](https://ourpregnancy.in) |
-| 🍎 **iOS** | Capacitor native shell: Sign in with Apple, HealthKit sync, StoreKit subscriptions via RevenueCat, biometric lock | v1.1.6, TestFlight builds; in App Store review |
-| 🤖 **Android** | Capacitor native shell: Google Sign-In, Health Connect, Google Play Billing via RevenueCat, local notifications | v1.1.6; Google Play listing in preparation |
+| 🍎 **iOS** | Capacitor native shell: Sign in with Apple, HealthKit sync, StoreKit subscriptions via RevenueCat, biometric lock | v1.1.6 in preview (TestFlight); not yet on the App Store |
+| 🤖 **Android** | Capacitor native shell: Google Sign-In, Health Connect, Google Play Billing via RevenueCat, local notifications | v1.1.6 in preview testing; not yet on Google Play |
 
 Built by co-founders **Sukrat Kaushik** (product, architecture, AI-agent-directed build) and **Lakshay Trehan**.
 
